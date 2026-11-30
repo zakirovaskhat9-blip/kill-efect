@@ -28,6 +28,18 @@ public final class ClientSmoke implements FabricClientGameTest {
 
     private static void testScene(ClientGameTestContext context, TestSingleplayerContext world)
         throws IOException, ReflectiveOperationException {
+        var saved = new EffectSettings();
+        saved.effects.get(EffectSettings.Effect.UFO).delayMs = 1500;
+        saved.mace.delayMs = 460;
+        saved.mace.dentDelayMs = 150;
+        saved.camera.shake.delayMs = 50;
+        saved.camera.sway.delayMs = 1550;
+        saved.save();
+        var restored = EffectSettings.load();
+        require(restored.effects.get(EffectSettings.Effect.UFO).delayMs == 1500
+            && restored.mace.delayMs == 460 && restored.mace.dentDelayMs == 150
+            && restored.camera.shake.delayMs == 50 && restored.camera.sway.delayMs == 1550, "Saved delay round trip");
+        KillEffect.settings.save();
         var server = world.getServer();
         server.runCommand("forceload add -24 -24 24 24");
         context.waitTicks(20);
@@ -200,7 +212,10 @@ public final class ClientSmoke implements FabricClientGameTest {
     }
 
     private static Path reviewDirectory() throws IOException {
-        return Files.createDirectories(Path.of(System.getProperty("killeffect.review")));
+        String workspace = System.getenv("GITHUB_WORKSPACE");
+        Path folder = workspace == null ? Path.of(System.getProperty("killeffect.review","review"))
+            : Path.of(workspace,"build","review");
+        return Files.createDirectories(folder);
     }
 
     private static void saveView(ClientGameTestContext context, String name) throws IOException {

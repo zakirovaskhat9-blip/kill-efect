@@ -89,8 +89,13 @@ public final class WorldEffects {
         EffectSettings.Visual style = KillEffect.settings.effects.get(kind).copy();
         boolean copyBody = style.opacity > .05 && (kind == EffectSettings.Effect.DEVIL_HAND || kind == EffectSettings.Effect.UFO);
         PlayerCopy copy = copyBody && victim instanceof AbstractClientPlayer p ? PlayerCopy.snapshot(p) : null;
-        Vec3 center = kind == EffectSettings.Effect.DEVIL_HAND
-            ? ground(mc, victim.position().add(0, .13, 0), 2.5) : victim.position();
+        Vec3 center = victim.position();
+        if (kind != EffectSettings.Effect.LIGHTNING) {
+            Vec3 top = center.add(0,.13,0);
+            var hit = mc.level.clip(new ClipContext(top,top.add(0,-12,0),ClipContext.Block.COLLIDER,
+                ClipContext.Fluid.NONE,mc.player));
+            if (hit.getType() == HitResult.Type.BLOCK) center = hit.getLocation();
+        }
         addKill(new Kill(kind, style, center, clock.getAsLong() + style.delayMs * 1_000_000L, ThreadLocalRandom.current().nextLong(),
             copy, copy == null ? null : victim.getUUID(), false));
     }
