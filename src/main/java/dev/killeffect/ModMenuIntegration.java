@@ -39,6 +39,6 @@ public final class ModMenuIntegration implements ModMenuApi {
             addRenderableWidget(Button.builder(Component.translatable("gui.done"), b -> onClose()).bounds(x,y+104,200,20).build());
         }
         private Component effectLabel() { return Component.literal("Kill effect: "+KillEffect.SETTINGS.killEffect); }
-        @Override public void onClose() { if (minecraft != null) minecraft.setScreen(parent); }
+        @Override public void onClose() { KillEffect.saveSettings(); if (minecraft != null) minecraft.setScreen(parent); }
     }
 }
