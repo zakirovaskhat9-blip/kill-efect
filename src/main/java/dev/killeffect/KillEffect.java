@@ -1,48 +1,75 @@
 package dev.killeffect;
+
+import dev.killeffect.replay.ReplayCapture;
+import dev.killeffect.visual.WorldEffects;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
+import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.InteractionResult;
+import org.lwjgl.glfw.GLFW;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+
+import java.io.IOException;
+
 public final class KillEffect implements ClientModInitializer {
-    private static final Logger LOGGER = LoggerFactory.getLogger("Kill Effect");
-    public enum Effect { LIGHTNING, DEVIL_HAND, UFO, HEAVENLY_BEAM }
-    public static final class Settings {
-        public Effect killEffect = Effect.LIGHTNING;
-        public boolean randomKillEffect = false;
-        public boolean maceEnabled = true;
-        public boolean cameraEnabled = false;
-        public double beamSeconds = 2.0;
-        public double maceRadius = 20.0;
-        public double maceWidth = 0.5;
-        public double maceHeight = 1.0 / 16.0;
-        public boolean lightningSmoothing, devilHandSmoothing, ufoSmoothing, beamSmoothing, maceSmoothing, cameraSmoothing;
-        public boolean replayEnabled = false;
-        public int replaySeconds = 30;
+    public static final String ID = "killeffect";
+    public static final Logger LOGGER = LoggerFactory.getLogger("Kill Effect");
+
+    public static final WorldEffects EFFECTS = new WorldEffects();
+    public static final CameraMotion CAMERA = new CameraMotion();
+    public static final CombatTracker COMBAT = new CombatTracker();
+    public static final ReplayCapture REPLAY = new ReplayCapture();
+
+    public static EffectSettings settings;
+    public static KeyMapping saveReplay;
+
+    public static Identifier id(String path) {
+        return Identifier.fromNamespaceAndPath(ID, path);
     }
-    private static final com.google.gson.Gson GSON = new com.google.gson.GsonBuilder().setPrettyPrinting().create();
-    private static final java.nio.file.Path CONFIG = net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("killeffect-client.json");
-    public static Settings SETTINGS = loadSettings();
-    private static Settings loadSettings() {
-        try {
-            if (java.nio.file.Files.exists(CONFIG)) {
-                Settings s = GSON.fromJson(java.nio.file.Files.readString(CONFIG), Settings.class);
-                if (s != null) {
-                    if (s.killEffect == null) s.killEffect = Effect.LIGHTNING;
-                    s.replaySeconds = Math.max(30, Math.min(1800, s.replaySeconds));
-                    return s;
-                }
+
+    @Override
+    public void onInitializeClient() {
+        settings = EffectSettings.load();
+        REPLAY.configure(settings.replay);
+        saveReplay = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.killeffect.replay",
+            GLFW.GLFW_KEY_F8, KeyMapping.Category.register(id("controls"))));
+        AttackEntityCallback.EVENT.register((player, level, hand, target, hit) -> {
+            Minecraft client = Minecraft.getInstance();
+            if (level.isClientSide() && player == client.player && !player.isSpectator()) {
+                COMBAT.localAttack(client, target);
             }
-        } catch (Exception e) { LOGGER.warn("Cannot load Kill Effect settings", e); }
-        return new Settings();
+            return InteractionResult.PASS;
+        });
+        WorldRenderEvents.END_MAIN.register(EFFECTS::render);
+        ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            COMBAT.tick(client);
+            EFFECTS.tick(client);
+            REPLAY.tick(client);
+            while (saveReplay.consumeClick()) {
+                if (settings.replay.enabled && client.level != null) REPLAY.save(client);
+            }
+        });
+        ClientLifecycleEvents.CLIENT_STOPPING.register(client -> {
+            REPLAY.close();
+            EFFECTS.close();
+        });
     }
-    public static void saveSettings() {
+
+    public static void saveSettings(Minecraft client) {
         try {
-            java.nio.file.Files.createDirectories(CONFIG.getParent());
-            java.nio.file.Path temp = CONFIG.resolveSibling(CONFIG.getFileName() + ".tmp");
-            java.nio.file.Files.writeString(temp, GSON.toJson(SETTINGS));
-            java.nio.file.Files.move(temp, CONFIG, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-        } catch (Exception e) { LOGGER.error("Cannot save Kill Effect settings", e); }
-    }
-    @Override public void onInitializeClient() {
-        LOGGER.info("Kill Effect client scaffold initialized");
+            settings.save();
+            REPLAY.configure(settings.replay);
+        } catch (IOException e) {
+            LOGGER.error("Could not save Kill Effect settings", e);
+            client.gui.setOverlayMessage(Component.translatable("killeffect.config.error"), false);
+        }
     }
 }

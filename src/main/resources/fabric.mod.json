@@ -1,9 +1,10 @@
 {
   "schemaVersion": 1,
   "id": "killeffect",
-  "version": "0.1.0",
+  "version": "${version}",
   "name": "Kill Effect",
-  "description": "Client-side visual effects",
+  "description": "Client-side kill effects, mace wind, camera motion and instant replay.",
+  "icon": "assets/killeffect/icon.png",
   "environment": "client",
   "entrypoints": {
     "client": [
@@ -13,6 +14,7 @@
       "dev.killeffect.ModMenuIntegration"
     ]
   },
+  "mixins": ["killeffect.client.mixins.json"],
   "depends": {
     "fabricloader": ">=0.18.1",
     "minecraft": "1.21.11",

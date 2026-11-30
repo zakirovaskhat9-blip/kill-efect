@@ -1,0 +1,12 @@
+{
+  "required": true,
+  "package": "dev.killeffect.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "ClientPacketListenerMixin",
+    "EntityRenderDispatcherMixin",
+    "GameRendererMixin",
+    "RenderTypeInvoker"
+  ],
+  "injectors": { "defaultRequire": 1 }
+}
