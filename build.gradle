@@ -1,11 +1,15 @@
 plugins { id 'fabric-loom' version '1.14.3' }
 group = 'dev.killeffect'
 version = '0.1.0'
-repositories { mavenCentral() }
+repositories {
+ mavenCentral()
+ maven { url = 'https://maven.terraformersmc.com/releases' }
+}
 dependencies {
  minecraft 'com.mojang:minecraft:1.21.11'
  mappings loom.officialMojangMappings()
  modImplementation 'net.fabricmc:fabric-loader:0.18.4'
  modImplementation 'net.fabricmc.fabric-api:fabric-api:0.141.1+1.21.11'
+ modCompileOnly 'com.terraformersmc:modmenu:17.0.0'
 }
 java { toolchain { languageVersion = JavaLanguageVersion.of(21) } }
