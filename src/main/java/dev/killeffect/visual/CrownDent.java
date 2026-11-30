@@ -23,7 +23,7 @@ public final class CrownDent {
         for (var face : cube.polygons) {
             var v = face.vertices();
             var n = face.normal();
-            int columns = n.y() > .5 ? 1 : 6, rows = n.y() < -.5 ? 6 : 1;
+            int columns = n.y() > .5 ? 1 : 6, rows = n.y() <= .5 ? 6 : 1;
             for (int y=0;y<rows;y++) for (int x=0;x<columns;x++) {
                 for(int k=0;k<4;k++) {
                     float a=(x+((k==1||k==2)?1:0))/(float)columns;
@@ -37,9 +37,17 @@ public final class CrownDent {
                     double fx=(px-(cube.minX+cube.maxX)*.5)/Math.max(1,(cube.maxX-cube.minX)*.5);
                     double fz=(pz-(cube.minZ+cube.maxZ)*.5)/Math.max(1,(cube.maxZ-cube.minZ)*.5);
                     double bowl=Math.exp(-1.9*fx*fx-1.25*fz*fz);
-                    py += (float)((cube.maxY-cube.minY)*.46*bowl*crown*crown*amount);
+                    double depth=(cube.maxY-cube.minY)*.46*bowl*crown*crown*amount;
+                    py += (float)depth;
+                    float nx=n.x(), ny=n.y(), nz=n.z();
+                    if (ny < -.5f) {
+                        nx=(float)(-7.6*fx*depth/Math.max(1,cube.maxX-cube.minX));
+                        nz=(float)(-5.0*fz*depth/Math.max(1,cube.maxZ-cube.minZ));
+                        float inv=(float)(1/Math.sqrt(nx*nx+1+nz*nz));
+                        nx*=inv; ny=-inv; nz*=inv;
+                    }
                     mesh.addVertex(pose,px/16,py/16,pz/16).setColor(color).setUv(u,texV)
-                        .setOverlay(overlay).setLight(light).setNormal(pose,n.x(),n.y(),n.z());
+                        .setOverlay(overlay).setLight(light).setNormal(pose,nx,ny,nz);
                 }
             }
         }

@@ -1,4 +1,5 @@
 {
+  "killeffect.dent.delay": "Dent delay, ms",
   "killeffect.cancel": "Cancel",
   "killeffect.off": "Off",
   "killeffect.on": "On",

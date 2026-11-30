@@ -1,17 +1,17 @@
 # Kill Effect
 
-Client-side visual effects for Minecraft Java Edition 1.21.11 with Fabric and Java 21. Install the remapped JAR and Fabric API in the instance's `mods` folder. Add Mod Menu to open the settings screen.
+Client-side visual effects for Minecraft Java Edition 1.21.11 with Fabric and Java 21. Choose the Russian or English JAR from the release and put it with Fabric API in the instance's `mods` folder. Add Mod Menu to open the settings screen.
 
 ## Effects
 
 - **Lightning** draws a branching white-blue discharge with an impact flash and a one-second default duration.
-- **Devil Hand** animates an articulated hand emerging from a red portal, lifting a visual player copy and dissolving it into smoke. Default duration is three seconds.
-- **UFO** lowers an animated tractor beam from a rotating metal saucer and lifts a visual player copy. Default duration is four seconds.
-- **Heavenly Beam** draws a stationary white-gold column for two seconds by default.
-- **Mace Effects** draws a flat band of turbulent wind streaks. The default radius is 20 blocks, the width is half a block, and the height is one pixel.
+- **Devil Hand** animates an articulated hand emerging from a red portal, gripping the waist of a struggling player copy and yanking it below the floor. Default duration is three seconds.
+- **UFO** lowers an animated tractor beam from a rotating metal saucer over a braced player copy. The hands release in sequence, the body enters the green hatch, and the ship banks away. Default duration is four seconds.
+- **Heavenly Beam** draws a thin blue column with a white contact glow for two seconds by default.
+- **Mace Effects** draws a connected wind front with embedded streaks. It widens towards 1.6 blocks across the ground over a default radius of 20 blocks and stays one pixel high. A separate optional crown dent uses the attack-time sightline and a confirmed local mace hit on a model with a named head.
 - **Camera Effects** provides independent shake and soft motion on confirmed mace smashes. The two options start disabled and affect the rendered view.
 
-Select one kill effect or enable random mode and choose the effects in its pool. Each effect has its own color, animation settings and smoothing. Open the settings while in a world to play a preview with a visual copy of your skin. The mod uses the client-visible damage source and a death notification or health update. Attribution can miss events when a server rewrites or omits those data. The moving copies use player skin and skin layers. Mobs retain their vanilla body rendering.
+Select one kill effect or enable random mode and choose the effects in its pool. Each effect has its own color, animation settings and smoothing. Kill, wind, dent and camera settings accept individual start delays from zero to 60 seconds (e.g. `150 ms` or `1,5 с`). Open the settings while in a world to play a preview with a visual copy of your skin. The mod uses the client-visible damage source and a death notification or health update. Attribution can miss events when a server rewrites or omits those data. The moving copies use player skin and skin layers. Mobs retain their vanilla body rendering.
 
 ## Replay Capture
 
@@ -23,4 +23,4 @@ Game audio is opt-in. Route Minecraft audio to a loopback device and select the 
 
 ## Build
 
-Run `gradle build` with Gradle 9.2.1 and Java 21. The installable JAR is `build/libs/kill-effect-1.0.0.jar`. The Build workflow uploads the JAR after a successful build.
+Run `gradle build` with Gradle 9.2.1 and Java 21. The two installable JARs appear in `build/editions/`. Install one edition at a time. Both contain the same client code and share the same settings file.

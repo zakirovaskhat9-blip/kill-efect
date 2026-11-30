@@ -110,7 +110,7 @@ public final class SettingsScreen extends Screen {
                 KillEffect.saveSettings(minecraft);
             }
             minecraft.setScreen(this);
-        }, tr("reset.title"), tr("reset.message"))), false);
+        }, tr("reset.title"), tr("reset.message"), tr("reset"), tr("cancel"))), false);
         button(tr("done"), x + w - 78, footer, 68, this::onClose, true);
         if (max > 0 && (section == Section.REPLAY || w >= 308)) {
             button(Component.literal("‹"), x + 89, footer, 25, () -> scroll(-1), false).active = position > 0;
@@ -171,7 +171,7 @@ public final class SettingsScreen extends Screen {
         rows.add(delay(m.delayMs, n -> m.delayMs = n));
         rows.add(pair(toggle("dent", () -> m.headDent, value -> m.headDent = value),
             action(tr("dent.preview"), () -> KillEffect.EFFECTS.previewDent(minecraft, this))));
-        rows.add(delay(m.dentDelayMs, n -> m.dentDelayMs = n));
+        rows.add(delay("dent.delay", m.dentDelayMs, n -> m.dentDelayMs = n));
         rows.add(pair(slider("radius", m.radius, 2, 40, .25, "blocks", value -> m.radius = value),
             slider("width", m.width, .125, 4, .03125, "blocks", value -> m.width = value)));
         rows.add(pair(slider("height", m.height, .015625, .25, .015625, "pixels", value -> m.height = value),
@@ -183,9 +183,13 @@ public final class SettingsScreen extends Screen {
     }
 
     private Row delay(int millis, IntConsumer update) {
+        return delay("delay", millis, update);
+    }
+
+    private Row delay(String key, int millis, IntConsumer update) {
         return (x, y, w) -> {
             int field = Math.min(96, w / 2);
-            Component label = tr("delay");
+            Component label = tr(key);
             labels.add(new Label(label, x + 3, y + 6, MUTED));
             EditBox box = new EditBox(font, x + w - field, y, field, 20, label);
             box.setMaxLength(20);

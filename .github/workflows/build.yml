@@ -19,6 +19,8 @@ jobs:
         with:
           gradle-version: '9.2.1'
       - run: gradle build --no-daemon
+      - name: Verify both installable language editions
+        run: python3 .github/verify_editions.py
       - name: Exercise FFmpeg recording and MP4 export
         run: |
           if ! command -v ffmpeg >/dev/null; then

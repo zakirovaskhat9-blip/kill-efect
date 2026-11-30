@@ -1,4 +1,5 @@
 {
+  "killeffect.dent.delay": "Задержка вмятины, мс",
   "killeffect.cancel": "Отмена",
   "killeffect.off": "Выкл.",
   "killeffect.on": "Вкл.",

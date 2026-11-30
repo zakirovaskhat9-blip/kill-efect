@@ -108,11 +108,38 @@ public final class ClientSmoke implements FabricClientGameTest {
             server.runCommand("tp @a 0.5 161 4 0 17");
             context.waitTicks(4);
             context.takeScreenshot("killeffect-view-dent-crown");
+            frozen.addAndGet(1_100_000_000L);
+            context.waitTicks(2);
         } finally {
             clock.set(KillEffect.EFFECTS,real);
             server.runCommand("tp @a 0.5 160 0.5 0 11");
             context.waitTicks(6);
         }
+
+        var zombie = server.computeOnServer(instance -> {
+            var player = instance.getPlayerList().getPlayers().getFirst();
+            var z = EntityType.ZOMBIE.create(player.level(), EntitySpawnReason.COMMAND);
+            if (z == null) throw new AssertionError("Missing test zombie");
+            z.setNoAi(true);
+            z.setPos(.5,160,3);
+            player.level().addFreshEntity(z);
+            return z.getId();
+        });
+        server.runCommand("item replace entity @a weapon.mainhand with minecraft:mace");
+        server.runCommand("tp @a 0.5 160 0.5 0 -4");
+        context.waitFor(mc -> mc.player.getMainHandItem().is(net.minecraft.world.item.Items.MACE)
+            && mc.level.getEntity(zombie)!=null,60);
+        context.waitTicks(3);
+        context.runOnClient(mc -> KillEffect.COMBAT.localAttack(mc,mc.level.getEntity(zombie)));
+        server.runOnServer(instance -> {
+            var player=instance.getPlayerList().getPlayers().getFirst();
+            var z=(net.minecraft.world.entity.LivingEntity)player.level().getEntity(zombie);
+            require(z.hurtServer(player.level(),player.level().damageSources().playerAttack(player),2),
+                "Server rejected the test mace strike");
+        });
+        context.waitFor(mc -> KillEffect.EFFECTS.dentAmount((net.minecraft.world.entity.LivingEntity)mc.level.getEntity(zombie))>.04,30);
+        server.runCommand("kill @e[type=minecraft:zombie]");
+        server.runCommand("tp @a 0.5 160 0.5 0 11");
 
         var waves = dev.killeffect.visual.WorldEffects.class.getDeclaredField("waves");
         var kills = dev.killeffect.visual.WorldEffects.class.getDeclaredField("kills");
