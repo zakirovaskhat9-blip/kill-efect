@@ -8,6 +8,9 @@
   "entrypoints": {
     "client": [
       "dev.killeffect.KillEffect"
+    ],
+    "modmenu": [
+      "dev.killeffect.ModMenuIntegration"
     ]
   },
   "depends": {
@@ -15,5 +18,8 @@
     "minecraft": "1.21.11",
     "java": ">=21",
     "fabric-api": "*"
+  },
+  "suggests": {
+    "modmenu": "*"
   }
 }
