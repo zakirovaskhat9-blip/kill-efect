@@ -46,6 +46,7 @@ fabricApi {
 }
 
 tasks.named('runClientGameTest', JavaExec) {
+ systemProperty 'killeffect.review', layout.buildDirectory.dir('review').get().asFile.absolutePath
  jvmArgs '-Dfabric.client.gametest.disableNetworkSynchronizer=true'
 }
 

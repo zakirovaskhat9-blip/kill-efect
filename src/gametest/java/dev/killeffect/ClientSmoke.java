@@ -95,7 +95,7 @@ public final class ClientSmoke implements FabricClientGameTest {
                     for (double phase : phases) {
                         frozen.set(start+(long)(phase*4e9));
                         context.waitTicks(3);
-                        context.takeScreenshot("killeffect-view-"+effect.name()+"-"+(int)(phase*100)+"-"+view);
+                        saveView(context,effect.name()+"-"+(int)(phase*100)+"-"+view);
                     }
                 }
                 frozen.set(start+5_000_000_000L);
@@ -107,7 +107,8 @@ public final class ClientSmoke implements FabricClientGameTest {
             frozen.addAndGet(180_000_000);
             server.runCommand("tp @a 0.5 161 4 0 17");
             context.waitTicks(4);
-            context.takeScreenshot("killeffect-view-dent-crown");
+            saveView(context,"dent-crown");
+            writeReviewSheet();
             frozen.addAndGet(1_100_000_000L);
             context.waitTicks(2);
         } finally {
@@ -196,6 +197,34 @@ public final class ClientSmoke implements FabricClientGameTest {
             KillEffect.REPLAY.configure(KillEffect.settings.replay);
         });
         KillEffect.LOGGER.info("Client smoke passed: Mod Menu, four visual previews, mace damage and kill, aim, and GPU capture to MP4.");
+    }
+
+    private static Path reviewDirectory() throws IOException {
+        return Files.createDirectories(Path.of(System.getProperty("killeffect.review")));
+    }
+
+    private static void saveView(ClientGameTestContext context, String name) throws IOException {
+        Path original=context.takeScreenshot("killeffect-view-"+name);
+        Files.copy(original,reviewDirectory().resolve(name+".png"),java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+    }
+
+    private static void writeReviewSheet() throws IOException {
+        var dir=reviewDirectory();
+        try(var files=Files.list(dir)) {
+            var frames=files.filter(p->p.toString().endsWith(".png")).sorted().toList();
+            var sheet=new java.awt.image.BufferedImage(720,224*((frames.size()+1)/2),java.awt.image.BufferedImage.TYPE_INT_RGB);
+            var g=sheet.createGraphics();
+            g.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION,java.awt.RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+            for(int i=0;i<frames.size();i++) {
+                var frame=ImageIO.read(frames.get(i).toFile());
+                int x=(i%2)*360,y=(i/2)*224,w=frame.getWidth(),h=frame.getHeight();
+                g.drawImage(frame,x,y,x+360,y+200,w/10,h/12,w*9/10,h*11/12,null);
+                g.setColor(java.awt.Color.WHITE);
+                g.drawString(frames.get(i).getFileName().toString(),x+6,y+216);
+            }
+            g.dispose();
+            ImageIO.write(sheet,"jpg",dir.resolve("views.jpg").toFile());
+        }
     }
 
     private static boolean nonEmpty(java.lang.reflect.Field field) {
