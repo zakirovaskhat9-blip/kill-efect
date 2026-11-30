@@ -22,9 +22,29 @@ processResources {
  filesMatching('fabric.mod.json') { expand(version: project.version) }
 }
 
+sourceSets {
+ smoke {
+  compileClasspath += main.output
+  runtimeClasspath += main.output
+ }
+}
+
 tasks.register('replaySmoke', JavaExec) {
  group = 'verification'
  description = 'Exercise animation curves and the FFmpeg segment and MP4 pipeline.'
- classpath = sourceSets.test.runtimeClasspath
+ classpath = sourceSets.smoke.runtimeClasspath
  mainClass = 'dev.killeffect.replay.ReplaySmoke'
+}
+
+fabricApi {
+ configureTests {
+  createSourceSet = true
+  modId = 'killeffect-test'
+  enableGameTests = false
+  enableClientGameTests = true
+ }
+}
+
+tasks.named('runClientGameTest', JavaExec) {
+ jvmArgs '-Dfabric.client.gametest.disableNetworkSynchronizer=true'
 }

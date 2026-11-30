@@ -23,11 +23,11 @@ final class LightEffects {
         int halo = rgb(style.color, style.brightness, alpha * .055);
         for (int i = 0; i < 3; i++) {
             double radius = .23 + i * .09;
-            cylinder(mesh, 24, .025, 20, radius, radius, i == 0 ? white : gold, i == 0 ? white : gold);
-            cylinder(mesh, 24, .025, 20, radius + .14, radius + .14, halo, halo);
+            cylinder(mesh, 24, .025, 96, radius, radius, i == 0 ? white : gold, i == 0 ? white : gold);
+            cylinder(mesh, 24, .025, 96, radius + .14, radius + .14, halo, halo);
         }
-        cylinder(mesh, 28, .025, 20, .72, .72, halo, halo);
-        cylinder(mesh, 28, .025, 20, .92, .92, rgb(style.color, style.brightness, alpha * .023),
+        cylinder(mesh, 28, .025, 96, .72, .72, halo, halo);
+        cylinder(mesh, 28, .025, 96, .92, .92, rgb(style.color, style.brightness, alpha * .023),
             rgb(style.color, style.brightness, alpha * .023));
     }
 

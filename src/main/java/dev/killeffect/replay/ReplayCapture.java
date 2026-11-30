@@ -86,7 +86,7 @@ public final class ReplayCapture implements AutoCloseable {
         long now = System.nanoTime();
         if (now < nextCapture) return;
         long interval = 1_000_000_000L / current.plan.options().fps();
-        nextCapture = Math.max(nextCapture + interval, now + interval / 12);
+        nextCapture = now - nextCapture > interval ? now + interval : nextCapture + interval;
 
         try {
             if (reader == null) reader = new GpuReadback(current.plan.width(), current.plan.height());

@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "killeffect-test",
+  "version": "1.0.0",
+  "name": "Kill Effect client smoke test",
+  "environment": "client",
+  "entrypoints": {
+    "fabric-client-gametest": ["dev.killeffect.ClientSmoke"]
+  },
+  "depends": {
+    "fabric-client-gametest-api-v1": "*",
+    "killeffect": "*",
+    "modmenu": "*"
+  }
+}
