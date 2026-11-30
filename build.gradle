@@ -21,3 +21,10 @@ processResources {
  inputs.property 'version', project.version
  filesMatching('fabric.mod.json') { expand(version: project.version) }
 }
+
+tasks.register('replaySmoke', JavaExec) {
+ group = 'verification'
+ description = 'Exercise animation curves and the FFmpeg segment and MP4 pipeline.'
+ classpath = sourceSets.test.runtimeClasspath
+ mainClass = 'dev.killeffect.replay.ReplaySmoke'
+}

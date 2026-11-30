@@ -52,8 +52,8 @@ final class ColorScreen extends Screen {
             PanelButton swatch = new PanelButton(x + 12 + i * swatchWidth, y + 102, swatchWidth - 3,
                 Component.empty(), () -> update(selected), false, accent) {
                 @Override
-                protected void renderWidget(GuiGraphics g, int mx, int my, float delta) {
-                    super.renderWidget(g, mx, my, delta);
+                protected void renderContents(GuiGraphics g, int mx, int my, float delta) {
+                    super.renderContents(g, mx, my, delta);
                     g.fill(getX() + 2, getY() + 2, getX() + getWidth() - 2, getY() + 18, 0xFF000000 | selected);
                 }
             };

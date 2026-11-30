@@ -2,6 +2,10 @@ name: Build
 on:
   push:
   workflow_dispatch:
+
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -15,7 +19,43 @@ jobs:
         with:
           gradle-version: '9.2.1'
       - run: gradle build --no-daemon
+      - name: Exercise FFmpeg recording and MP4 export
+        run: |
+          if ! command -v ffmpeg >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y ffmpeg
+          fi
+          gradle replaySmoke --no-daemon
       - uses: actions/upload-artifact@v4
         with:
           name: kill-effect
-          path: build/libs/*.jar
+          path: build/libs/kill-effect-*.jar
+          if-no-files-found: error
+
+  release:
+    if: github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'Release Kill Effect ')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: kill-effect
+          path: dist
+      - name: Publish installable JAR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          files=(dist/kill-effect-*.jar)
+          test "${#files[@]}" -eq 1
+          jar=${files[0]}
+          version=${jar#dist/kill-effect-}
+          version=${version%.jar}
+          sha256sum "$jar"
+          gh release create "v$version" "$jar" --target "$GITHUB_SHA" \
+            --title "Kill Effect $version" \
+            --notes "Minecraft 1.21.11, Fabric, Java 21. Install the JAR with Fabric API. Add Mod Menu to open the settings. Replay Capture uses FFmpeg."

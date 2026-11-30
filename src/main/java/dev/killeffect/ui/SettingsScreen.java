@@ -112,10 +112,9 @@ public final class SettingsScreen extends Screen {
             minecraft.setScreen(this);
         }, tr("reset.title"), tr("reset.message"))), false);
         button(Component.translatable("gui.done"), x + w - 78, footer, 68, this::onClose, true);
-        if (max > 0) {
-            int center = x + w / 2;
-            button(Component.literal("‹"), center - 30, footer, 25, () -> scroll(-1), false).active = position > 0;
-            button(Component.literal("›"), center + 5, footer, 25, () -> scroll(1), false).active = position < max;
+        if (max > 0 && (section == Section.REPLAY || w >= 308)) {
+            button(Component.literal("‹"), x + 89, footer, 25, () -> scroll(-1), false).active = position > 0;
+            button(Component.literal("›"), x + 118, footer, 25, () -> scroll(1), false).active = position < max;
         }
         if (section != Section.REPLAY) {
             Button preview = button(tr("preview"), x + w - 158, footer, 76, this::playPreview, false);
@@ -266,6 +265,10 @@ public final class SettingsScreen extends Screen {
             layout();
             return true;
         }
+        if (event.key() == GLFW.GLFW_KEY_PAGE_UP || event.key() == GLFW.GLFW_KEY_PAGE_DOWN) {
+            scroll(event.key() == GLFW.GLFW_KEY_PAGE_UP ? -shown : shown);
+            return true;
+        }
         return super.keyPressed(event);
     }
 
@@ -352,10 +355,15 @@ public final class SettingsScreen extends Screen {
     private Row color(String key, int rgb, IntConsumer setter) {
         return (x, y, w) -> {
             Component text = tr("option", tr(key), String.format(Locale.ROOT, "#%06X", rgb));
-            Button b = button(text, x, y, w,
-                () -> minecraft.setScreen(new ColorScreen(this, tr(key), rgb, setter, section.accent)), false);
+            Button b = addRenderableWidget(new PanelButton(x, y, w, text,
+                () -> minecraft.setScreen(new ColorScreen(this, tr(key), rgb, setter, section.accent)), false, section.accent) {
+                @Override
+                protected void renderContents(GuiGraphics g, int mx, int my, float delta) {
+                    super.renderContents(g, mx, my, delta);
+                    if (getWidth() > 112) g.fill(getX() + 4, getY() + 7, getX() + 10, getY() + 13, 0xFF000000 | rgb);
+                }
+            });
             b.setTooltip(Tooltip.create(tr(key)));
-            labels.add(new Label(Component.literal("■"), x + 4, y + 6, 0xFF000000 | rgb));
         };
     }
 
@@ -425,7 +433,7 @@ public final class SettingsScreen extends Screen {
         }
 
         @Override
-        protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
+        protected void renderContents(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
             int x = getX(), y = getY(), w = getWidth();
             int border = isFocused() ? WHITE : selected || isHovered() ? accent : BORDER;
             int fill = selected ? 0xFF25384D : isHovered() && active ? 0xFF293449 : 0xFF1B2537;
@@ -478,7 +486,7 @@ public final class SettingsScreen extends Screen {
         protected void applyValue() { setter.accept(number()); }
 
         @Override
-        protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        public void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
             int x = getX(), y = getY(), width = getWidth();
             g.fill(x, y, x + width, y + 20, isFocused() ? WHITE : isHovered() ? accent : BORDER);
             g.fill(x + 1, y + 1, x + width - 1, y + 19, 0xFF1B2537);

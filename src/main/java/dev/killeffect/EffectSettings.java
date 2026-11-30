@@ -230,7 +230,8 @@ public final class EffectSettings {
                 var element = JsonParser.parseString(Files.readString(FILE));
                 if (element.isJsonObject()) {
                     JsonObject json = element.getAsJsonObject();
-                    EffectSettings settings = GSON.fromJson(json, EffectSettings.class);
+                    JsonObject defaults = GSON.toJsonTree(new EffectSettings()).getAsJsonObject();
+                    EffectSettings settings = GSON.fromJson(merge(defaults, json), EffectSettings.class);
                     if (!json.has("effects") && !json.has("mace") && !json.has("replay")) settings.migrate(json);
                     settings.normalize();
                     return settings;
@@ -240,6 +241,20 @@ public final class EffectSettings {
             KillEffect.LOGGER.warn("Could not load Kill Effect settings", e);
         }
         return new EffectSettings();
+    }
+
+    private static JsonObject merge(JsonObject defaults, JsonObject saved) {
+        saved.entrySet().forEach(entry -> {
+            var existing = defaults.get(entry.getKey());
+            var value = entry.getValue();
+            if (value.isJsonNull()) return;
+            if (existing != null && existing.isJsonObject() && value.isJsonObject()) {
+                merge(existing.getAsJsonObject(), value.getAsJsonObject());
+            } else {
+                defaults.add(entry.getKey(), value);
+            }
+        });
+        return defaults;
     }
 
     private void migrate(JsonObject json) {
