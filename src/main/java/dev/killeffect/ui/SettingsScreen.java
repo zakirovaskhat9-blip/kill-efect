@@ -111,7 +111,7 @@ public final class SettingsScreen extends Screen {
             }
             minecraft.setScreen(this);
         }, tr("reset.title"), tr("reset.message"))), false);
-        button(Component.translatable("gui.done"), x + w - 78, footer, 68, this::onClose, true);
+        button(tr("done"), x + w - 78, footer, 68, this::onClose, true);
         if (max > 0 && (section == Section.REPLAY || w >= 308)) {
             button(Component.literal("‹"), x + 89, footer, 25, () -> scroll(-1), false).active = position > 0;
             button(Component.literal("›"), x + 118, footer, 25, () -> scroll(1), false).active = position < max;
@@ -152,6 +152,7 @@ public final class SettingsScreen extends Screen {
         }), toggle("random", () -> settings.randomKillEffect, value -> settings.randomKillEffect = value)));
         rows.add(pair(toggle("in_random", () -> v.inRandom, value -> v.inRandom = value),
             slider("smoothing", v.smoothing, 0, 1, .01, "%", value -> v.smoothing = value)));
+        rows.add(delay(v.delayMs, n -> v.delayMs = n));
         rows.add(pair(color("color", v.color, c -> v.color = c), color("highlight", v.highlight, c -> v.highlight = c)));
         rows.add(pair(slider("brightness", v.brightness, 0, 2, .01, "%", value -> v.brightness = value),
             slider("opacity", v.opacity, 0, 1, .01, "%", value -> v.opacity = value)));
@@ -167,8 +168,12 @@ public final class SettingsScreen extends Screen {
     private void maceRows() {
         var m = KillEffect.settings.mace;
         rows.add(pair(toggle("enabled", () -> m.enabled, value -> m.enabled = value), color("color", m.color, c -> m.color = c)));
+        rows.add(delay(m.delayMs, n -> m.delayMs = n));
+        rows.add(pair(toggle("dent", () -> m.headDent, value -> m.headDent = value),
+            action(tr("dent.preview"), () -> KillEffect.EFFECTS.previewDent(minecraft, this))));
+        rows.add(delay(m.dentDelayMs, n -> m.dentDelayMs = n));
         rows.add(pair(slider("radius", m.radius, 2, 40, .25, "blocks", value -> m.radius = value),
-            slider("width", m.width, .125, 2, .03125, "blocks", value -> m.width = value)));
+            slider("width", m.width, .125, 4, .03125, "blocks", value -> m.width = value)));
         rows.add(pair(slider("height", m.height, .015625, .25, .015625, "pixels", value -> m.height = value),
             slider("wind_speed", m.speed, 6, 60, .5, "bps", value -> m.speed = value)));
         rows.add(pair(slider("brightness", m.brightness, 0, 2, .01, "%", value -> m.brightness = value),
@@ -177,12 +182,42 @@ public final class SettingsScreen extends Screen {
             slider("smoothing", m.smoothing, 0, 1, .01, "%", value -> m.smoothing = value)));
     }
 
+    private Row delay(int millis, IntConsumer update) {
+        return (x, y, w) -> {
+            int field = Math.min(96, w / 2);
+            Component label = tr("delay");
+            labels.add(new Label(label, x + 3, y + 6, MUTED));
+            EditBox box = new EditBox(font, x + w - field, y, field, 20, label);
+            box.setMaxLength(20);
+            box.setValue(Integer.toString(millis));
+            box.setTooltip(Tooltip.create(tr("delay.tip")));
+            box.setResponder(input -> {
+                int parsed = parseDelay(input);
+                box.setTextColor(parsed < 0 ? 0xFFFF9BA9 : WHITE);
+                if (parsed >= 0) update.accept(parsed);
+            });
+            addRenderableWidget(box);
+        };
+    }
+
+    public static int parseDelay(String input) {
+        var match = DELAY.matcher(input.strip().toLowerCase(Locale.ROOT));
+        if (!match.matches()) return -1;
+        double scale = "s".equals(match.group(2)) || "с".equals(match.group(2)) ? 1000 : 1;
+        double ms = Double.parseDouble(match.group(1).replace(',', '.')) * scale;
+        return ms <= 60000 ? (int) Math.round(ms) : -1;
+    }
+
+    private static final java.util.regex.Pattern DELAY =
+        java.util.regex.Pattern.compile("([0-9]+(?:[.,][0-9]+)?)\\s*(ms|мс|s|с)?");
+
     private void cameraRows() {
         var c = softCamera ? KillEffect.settings.camera.sway : KillEffect.settings.camera.shake;
         rows.add(pair(action(tr(softCamera ? "camera.sway" : "camera.shake"), () -> {
             softCamera = !softCamera;
             layout();
         }), toggle("enabled", () -> c.enabled, value -> c.enabled = value)));
+        rows.add(delay(c.delayMs, n -> c.delayMs = n));
         rows.add(pair(slider("intensity", c.intensity, 0, 1, .01, "%", value -> c.intensity = value),
             slider("speed", c.speed, .25, 3, .05, "×", value -> c.speed = value)));
         rows.add(pair(slider("seconds", c.seconds, .15, 3, .05, "s", value -> c.seconds = value),

@@ -7,7 +7,7 @@ import dev.killeffect.visual.Easing;
 public final class CameraMotion {
     private record Pulse(long start, double seconds, double speed, double intensity, double smoothing) {
         Pulse(long start, EffectSettings.Motion settings) {
-            this(start, settings.seconds, settings.speed, settings.intensity, settings.smoothing);
+            this(start + settings.delayMs * 1_000_000L, settings.seconds, settings.speed, settings.intensity, settings.smoothing);
         }
 
         double progress(long now) {
@@ -42,7 +42,7 @@ public final class CameraMotion {
             double p = shake.progress(now);
             if (p >= 1) {
                 shake = null;
-            } else {
+            } else if (p >= 0) {
                 double t = p * shake.seconds * shake.speed;
                 double envelope = Easing.phase(p, 0, .09, shake.smoothing)
                     * (1 - Easing.phase(p, .12, 1, shake.smoothing));
@@ -55,7 +55,7 @@ public final class CameraMotion {
             double p = sway.progress(now);
             if (p >= 1) {
                 sway = null;
-            } else {
+            } else if (p >= 0) {
                 double t = p * sway.seconds * sway.speed;
                 double envelope = Easing.phase(p, 0, .28, sway.smoothing)
                     * (1 - Easing.phase(p, .34, 1, sway.smoothing));

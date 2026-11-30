@@ -20,7 +20,7 @@ public final class CombatTracker {
     private static final long ATTACK_WINDOW = 650_000_000L;
 
     private record Mark(UUID uuid, long when) {}
-    private record Attack(Mark mark, boolean mace) {}
+    private record Attack(Mark mark, boolean mace, boolean head) {}
 
     private final Map<Integer, Mark> localDamage = new HashMap<>();
     private final Map<Integer, Attack> localAttacks = new HashMap<>();
@@ -39,8 +39,14 @@ public final class CombatTracker {
     public void localAttack(Minecraft mc, Entity target) {
         checkWorld(mc);
         if (target instanceof LivingEntity living && living.isAlive() && mc.player != null) {
+            boolean mace = mc.player.getMainHandItem().is(Items.MACE);
+            var eye = mc.player.getEyePosition();
+            boolean head = mace && target.getBoundingBox().clip(eye,
+                eye.add(mc.player.getViewVector(1).scale(mc.player.entityInteractionRange()+1)))
+                .filter(hit -> hit.y >= Math.max(target.getY()+target.getBbHeight()*.68,
+                    living.getEyeY()-target.getBbHeight()*.12)).isPresent();
             localAttacks.put(target.getId(), new Attack(new Mark(target.getUUID(), System.nanoTime()),
-                mc.player.getMainHandItem().is(Items.MACE)));
+                mace, head));
         }
     }
 
@@ -68,6 +74,10 @@ public final class CombatTracker {
             return;
         }
 
+        if (attack != null && attack.mace && attack.head && matches(attack.mark, victim, now, ATTACK_WINDOW)
+            && (smash || source.is(DamageTypes.PLAYER_ATTACK)) && KillEffect.settings.mace.headDent) {
+            KillEffect.EFFECTS.dent(mc, victim);
+        }
         localDamage.put(victim.getId(), new Mark(victim.getUUID(), now));
         if (smash) {
             KillEffect.CAMERA.hit(KillEffect.settings.camera);

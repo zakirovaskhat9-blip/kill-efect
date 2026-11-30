@@ -1,6 +1,6 @@
 plugins { id 'fabric-loom' version '1.14.10' }
 group = 'dev.killeffect'
-version = '1.0.0'
+version = '1.1.0'
 repositories {
  mavenCentral()
  maven { url = 'https://maven.terraformersmc.com/releases' }
@@ -47,4 +47,29 @@ fabricApi {
 
 tasks.named('runClientGameTest', JavaExec) {
  jvmArgs '-Dfabric.client.gametest.disableNetworkSynchronizer=true'
+}
+
+def editions = ['ru': 'ru_ru', 'en': 'en_us']
+editions.each { code, locale ->
+ def langRoot = 'assets/killeffect/lang'
+ def selected = file("src/main/resources/${langRoot}/${locale}.json")
+ def remap = tasks.named('remapJar')
+ def makeEdition = tasks.register("package${code.capitalize()}Edition", Zip) {
+  dependsOn remap
+  archiveFileName = "kill-effect-${project.version}-${code}.jar"
+  destinationDirectory = layout.buildDirectory.dir('editions')
+  preserveFileTimestamps = false
+  reproducibleFileOrder = true
+  from({ zipTree(remap.get().archiveFile.get().asFile) }) {
+   exclude "${langRoot}/*.json", 'fabric.mod.json'
+  }
+  ['en_us','ru_ru'].each { key ->
+   from(selected) { into langRoot; rename { "${key}.json" } }
+  }
+  from(tasks.named('processResources').map { new File(it.destinationDir, 'fabric.mod.json') }) {
+   filter { line -> code == 'ru' ? line.replace('Client-side kill effects, mace wind, camera motion and instant replay.',
+    'Клиентские эффекты убийств и булавы, движения камеры и запись последних моментов игры.') : line }
+  }
+ }
+ tasks.named('build') { dependsOn makeEdition }
 }

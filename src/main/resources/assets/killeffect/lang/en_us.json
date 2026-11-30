@@ -1,4 +1,5 @@
 {
+  "killeffect.cancel": "Cancel",
   "killeffect.off": "Off",
   "killeffect.on": "On",
   "killeffect.option": "%1$s · %2$s",
@@ -87,5 +88,10 @@
   "killeffect.replay.path_invalid": "The replay or FFmpeg path is invalid.",
   "killeffect.replay.too_large": "Native resolution is too large for capture. Select a fixed resolution.",
   "key.killeffect.replay": "Save instant replay",
-  "key.category.killeffect.controls": "Kill Effect"
+  "key.category.killeffect.controls": "Kill Effect",
+  "killeffect.delay": "Delay, ms",
+  "killeffect.delay.tip": "0 to 60 s. Examples: 150 ms, 1.5 s.",
+  "killeffect.dent": "Head dent",
+  "killeffect.dent.preview": "Preview dent",
+  "killeffect.done": "Done"
 }

@@ -13,22 +13,27 @@ final class LightEffects {
     private LightEffects() {}
 
     static void heavenly(EffectRender scene, PoseStack pose, Visual style, double p) {
-        double appear = cue(p, 0, .12, style.speed, style.smoothing);
-        double disappear = 1 - cue(p, .44, 1, style.speed, style.smoothing);
-        disappear *= 1 - phase(p, .92, 1, 1);
-        double alpha = appear * disappear * style.opacity;
+        double alpha = style.opacity * (1 - cue(p, .53, 1, style.speed, style.smoothing))
+            * (1 - phase(p, .93, 1, 1));
         var mesh = scene.mesh(pose, LIGHT);
-        int white = rgb(style.highlight, style.brightness, alpha * .81);
-        int gold = rgb(style.color, style.brightness, alpha * .30);
-        int halo = rgb(style.color, style.brightness, alpha * .055);
-        for (int i = 0; i < 3; i++) {
-            double radius = .23 + i * .09;
-            cylinder(mesh, 24, .025, 96, radius, radius, i == 0 ? white : gold, i == 0 ? white : gold);
-            cylinder(mesh, 24, .025, 96, radius + .14, radius + .14, halo, halo);
+        for (int i = 0; i < 5; i++) {
+            double radius = .035 + i * .045;
+            int color = rgb(i == 0 ? style.highlight : style.color, style.brightness,
+                alpha * (i == 0 ? .95 : .58 / i));
+            cylinder(mesh, 28, .016, 96, radius, radius, color, color);
         }
-        cylinder(mesh, 28, .025, 96, .72, .72, halo, halo);
-        cylinder(mesh, 28, .025, 96, .92, .92, rgb(style.color, style.brightness, alpha * .023),
-            rgb(style.color, style.brightness, alpha * .023));
+        for (int ring = 0; ring < 6; ring++) {
+            double r0 = ring / 6.0, r1 = (ring + 1) / 6.0;
+            int inner = rgb(0xFFFFFF, style.brightness, alpha * (1 - phase(r0, 0, 1, 1)));
+            int outer = rgb(0xFFFFFF, style.brightness, alpha * (1 - phase(r1, 0, 1, 1)));
+            for (int j = 0; j < 32; j++) {
+                double a = j * TAU / 32, b = (j + 1) * TAU / 32;
+                mesh.vertex(polar(a, r0 * .38, .019), inner);
+                mesh.vertex(polar(b, r0 * .38, .019), inner);
+                mesh.vertex(polar(b, r1 * .38, .019), outer);
+                mesh.vertex(polar(a, r1 * .38, .019), outer);
+            }
+        }
     }
 
     static void lightning(EffectRender scene, PoseStack pose, Visual style, long seed, double p, double t, double dist) {

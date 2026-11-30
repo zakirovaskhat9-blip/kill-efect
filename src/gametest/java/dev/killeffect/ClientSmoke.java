@@ -68,6 +68,51 @@ public final class ClientSmoke implements FabricClientGameTest {
             require(pixelDifference(baseline, image) > 75, "No visible framebuffer change for " + effect);
         }
         context.waitTicks(90);
+        require(SettingsScreen.parseDelay("1,5 с") == 1500 && SettingsScreen.parseDelay("150 ms") == 150
+            && SettingsScreen.parseDelay("1.5 s") == 1500 && SettingsScreen.parseDelay("-3") == -1, "Delay units");
+        var clock = dev.killeffect.visual.WorldEffects.class.getDeclaredField("clock");
+        clock.setAccessible(true);
+        var frozen = new java.util.concurrent.atomic.AtomicLong(System.nanoTime());
+        java.util.function.LongSupplier real = (java.util.function.LongSupplier) clock.get(KillEffect.EFFECTS);
+        try {
+            clock.set(KillEffect.EFFECTS, (java.util.function.LongSupplier) frozen::get);
+            for (var effect : List.of(EffectSettings.Effect.DEVIL_HAND, EffectSettings.Effect.UFO)) {
+                server.runCommand("tp @a 0.5 160 0.5 0 0");
+                context.waitTicks(7);
+                context.runOnClient(mc -> {
+                    var style = KillEffect.settings.effects.get(effect);
+                    style.seconds = 4;
+                    style.delayMs = 150;
+                    KillEffect.EFFECTS.previewKill(mc,null,effect);
+                });
+                long start=frozen.get()+150_000_000L;
+                double[] phases = effect==EffectSettings.Effect.UFO ? new double[]{.39,.72,.88} : new double[]{.42,.755};
+                for (String view : List.of("front","side")) {
+                    boolean side=view.equals("side");
+                    boolean ufo=effect==EffectSettings.Effect.UFO;
+                    server.runCommand(side ? "tp @a 5 160 7 90 "+(ufo?"-14":"8") : "tp @a 0.5 160 2.5 0 "+(ufo?"-14":"8"));
+                    context.waitTicks(6);
+                    for (double phase : phases) {
+                        frozen.set(start+(long)(phase*4e9));
+                        context.waitTicks(3);
+                        context.takeScreenshot("killeffect-view-"+effect.name()+"-"+(int)(phase*100)+"-"+view);
+                    }
+                }
+                frozen.set(start+5_000_000_000L);
+                context.waitTicks(2);
+            }
+            server.runCommand("tp @a 0.5 160 0.5 0 0");
+            context.waitTicks(6);
+            context.runOnClient(mc -> KillEffect.EFFECTS.previewDent(mc,null));
+            frozen.addAndGet(180_000_000);
+            server.runCommand("tp @a 0.5 161 4 0 17");
+            context.waitTicks(4);
+            context.takeScreenshot("killeffect-view-dent-crown");
+        } finally {
+            clock.set(KillEffect.EFFECTS,real);
+            server.runCommand("tp @a 0.5 160 0.5 0 11");
+            context.waitTicks(6);
+        }
 
         var waves = dev.killeffect.visual.WorldEffects.class.getDeclaredField("waves");
         var kills = dev.killeffect.visual.WorldEffects.class.getDeclaredField("kills");

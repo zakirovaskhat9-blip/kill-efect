@@ -22,7 +22,7 @@ public final class EffectSettings {
         LIGHTNING(1.0, 0x77B9FF, 0xF5FAFF),
         DEVIL_HAND(3.0, 0xE0344B, 0xFF9C86),
         UFO(4.0, 0x5EF4D3, 0xCEFAFF),
-        HEAVENLY_BEAM(2.0, 0xFFCF6C, 0xFFFFFF);
+        HEAVENLY_BEAM(2.0, 0x275AFF, 0xD4EEFF);
 
         public final double seconds;
         public final int color;
@@ -50,6 +50,7 @@ public final class EffectSettings {
         public double seconds;
         public double speed = 1;
         public double smoothing;
+        public int delayMs;
 
         private Visual() {}
 
@@ -71,6 +72,7 @@ public final class EffectSettings {
             v.seconds = seconds;
             v.speed = speed;
             v.smoothing = smoothing;
+            v.delayMs = delayMs;
             return v;
         }
 
@@ -82,17 +84,20 @@ public final class EffectSettings {
             size = limit(size, .5, 2.5, 1);
             seconds = limit(seconds, .25, 12, effect.seconds);
             speed = limit(speed, .25, 3, 1);
+            delayMs = Math.clamp(delayMs, 0, 60000);
             smoothing = limit(smoothing, 0, 1, 0);
         }
     }
 
     public record Wind(double radius, double width, double height, double speed, int color, double brightness,
-                       double opacity, double detail, double smoothing) {}
+                       double opacity, double detail, double smoothing, int delayMs) {}
 
     public static final class Mace {
         public boolean enabled = true;
         public double radius = 20;
-        public double width = .5;
+        public boolean headDent = true;
+        public int dentDelayMs;
+        public double width = 1.6;
         public double height = 1.0 / 16;
         public double speed = 24;
         public int color = 0xF3FAFF;
@@ -100,20 +105,23 @@ public final class EffectSettings {
         public double opacity = .86;
         public double detail = .8;
         public double smoothing;
+        public int delayMs;
 
         public Wind snapshot() {
-            return new Wind(radius, width, height, speed, color, brightness, opacity, detail, smoothing);
+            return new Wind(radius, width, height, speed, color, brightness, opacity, detail, smoothing, delayMs);
         }
 
         private void normalize() {
             radius = limit(radius, 2, 40, 20);
-            width = limit(width, .125, 2, .5);
+            width = limit(width, .125, 4, 1.6);
+            dentDelayMs = Math.clamp(dentDelayMs, 0, 60000);
             height = limit(height, .015625, .25, .0625);
             speed = limit(speed, 6, 60, 24);
             color &= 0xFFFFFF;
             brightness = limit(brightness, 0, 2, 1);
             opacity = limit(opacity, 0, 1, .86);
             detail = limit(detail, 0, 1, .8);
+            delayMs = Math.clamp(delayMs, 0, 60000);
             smoothing = limit(smoothing, 0, 1, 0);
         }
     }
@@ -124,6 +132,7 @@ public final class EffectSettings {
         public double speed = 1;
         public double seconds = .55;
         public double smoothing;
+        public int delayMs;
 
         private Motion() {}
 
@@ -138,6 +147,7 @@ public final class EffectSettings {
             intensity = limit(intensity, 0, 1, .45);
             speed = limit(speed, .25, 3, 1);
             seconds = limit(seconds, .15, 3, .55);
+            delayMs = Math.clamp(delayMs, 0, 60000);
             smoothing = limit(smoothing, 0, 1, 0);
         }
     }
@@ -200,6 +210,7 @@ public final class EffectSettings {
         }
     }
 
+    public int format = 2;
     public Effect killEffect = Effect.LIGHTNING;
     public boolean randomKillEffect;
     public EnumMap<Effect, Visual> effects = defaults();
@@ -233,6 +244,11 @@ public final class EffectSettings {
                     JsonObject defaults = GSON.toJsonTree(new EffectSettings()).getAsJsonObject();
                     EffectSettings settings = GSON.fromJson(merge(defaults, json), EffectSettings.class);
                     if (!json.has("effects") && !json.has("mace") && !json.has("replay")) settings.migrate(json);
+                    if (!json.has("format")) {
+                        Visual beam = settings.effects.get(Effect.HEAVENLY_BEAM);
+                        if (beam != null && beam.color == 0xFFCF6C) beam.color = Effect.HEAVENLY_BEAM.color;
+                        if (settings.mace != null && settings.mace.width == .5) settings.mace.width = 1.6;
+                    }
                     settings.normalize();
                     return settings;
                 }

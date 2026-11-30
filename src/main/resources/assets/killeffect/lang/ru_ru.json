@@ -1,4 +1,5 @@
 {
+  "killeffect.cancel": "Отмена",
   "killeffect.off": "Выкл.",
   "killeffect.on": "Вкл.",
   "killeffect.option": "%1$s · %2$s",
@@ -87,5 +88,10 @@
   "killeffect.replay.path_invalid": "Неверный путь к папке записи или FFmpeg.",
   "killeffect.replay.too_large": "Исходное разрешение слишком велико. Выберите фиксированное разрешение.",
   "key.killeffect.replay": "Сохранить последние моменты",
-  "key.category.killeffect.controls": "Kill Effect"
+  "key.category.killeffect.controls": "Kill Effect",
+  "killeffect.delay": "Задержка, мс",
+  "killeffect.delay.tip": "От 0 до 60 с. Примеры: 150 мс, 1,5 с.",
+  "killeffect.dent": "Вмятина",
+  "killeffect.dent.preview": "Просмотр вмятины",
+  "killeffect.done": "Готово"
 }

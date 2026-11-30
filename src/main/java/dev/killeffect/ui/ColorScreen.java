@@ -60,9 +60,9 @@ final class ColorScreen extends Screen {
             swatch.setMessage(Component.literal(hex(selected)));
             addRenderableWidget(swatch);
         }
-        addRenderableWidget(new PanelButton(x + 12, y + 137, 78, Component.translatable("gui.cancel"),
+        addRenderableWidget(new PanelButton(x + 12, y + 137, 78, Component.translatable("killeffect.cancel"),
             this::onClose, false, accent));
-        addRenderableWidget(new PanelButton(x + w - 90, y + 137, 78, Component.translatable("gui.done"), () -> {
+        addRenderableWidget(new PanelButton(x + w - 90, y + 137, 78, Component.translatable("killeffect.done"), () -> {
             commit.accept(color);
             onClose();
         }, true, accent));

@@ -29,7 +29,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: kill-effect
-          path: build/libs/kill-effect-*.jar
+          path: build/editions/kill-effect-*.jar
           if-no-files-found: error
 
   client-smoke:
@@ -54,9 +54,19 @@ jobs:
           fi
           xvfb-run -a -s '-screen 0 1280x800x24' gradle runClientGameTest --no-daemon
 
+      - name: Save in-game views
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: in-game-views
+          path: '**/killeffect-*.png'
+          if-no-files-found: warn
+      - name: Generate visual review sheet
+        run: python3 .github/review_views.py
+
   release:
     if: github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'Release Kill Effect ')
-    needs: build
+    needs: [build, client-smoke]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -73,11 +83,11 @@ jobs:
           set -euo pipefail
           shopt -s nullglob
           files=(dist/kill-effect-*.jar)
-          test "${#files[@]}" -eq 1
+          test "${#files[@]}" -eq 2
           jar=${files[0]}
           version=${jar#dist/kill-effect-}
-          version=${version%.jar}
-          sha256sum "$jar"
-          gh release create "v$version" "$jar" --target "$GITHUB_SHA" \
+          version=${version%-*.jar}
+          sha256sum "${files[@]}"
+          gh release create "v$version" "${files[@]}" --target "$GITHUB_SHA" \
             --title "Kill Effect $version" \
-            --notes "Minecraft 1.21.11, Fabric, Java 21. Install the JAR with Fabric API. Add Mod Menu to open the settings. Replay Capture uses FFmpeg."
+            --notes "Minecraft 1.21.11, Fabric, Java 21. Install one JAR (ru or en) with Fabric API. Add Mod Menu to open the settings. Replay Capture uses FFmpeg."

@@ -6,7 +6,8 @@
     "ClientPacketListenerMixin",
     "EntityRenderDispatcherMixin",
     "GameRendererMixin",
-    "RenderTypeInvoker"
+    "RenderTypeInvoker",
+    "DentStateMixin", "DentExtractionMixin", "DentModelMixin", "DentPartMixin"
   ],
   "injectors": { "defaultRequire": 1 }
 }
