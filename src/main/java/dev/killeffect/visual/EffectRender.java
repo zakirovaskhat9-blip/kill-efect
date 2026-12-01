@@ -27,6 +27,7 @@ final class EffectRender implements AutoCloseable {
         HAND_FADE("hand_fade", "obsidian", BlendFunction.TRANSLUCENT),
         SHIP_FADE("ship_fade", "alloy", BlendFunction.TRANSLUCENT),
         ALPHA("alpha", null, BlendFunction.TRANSLUCENT),
+        FRACTURE("fracture","fracture",BlendFunction.TRANSLUCENT),
         SMOKE("smoke", "smoke", BlendFunction.TRANSLUCENT),
         PORTAL("portal", "portal", BlendFunction.TRANSLUCENT),
         BEAM("beam", "tractor", BlendFunction.LIGHTNING),

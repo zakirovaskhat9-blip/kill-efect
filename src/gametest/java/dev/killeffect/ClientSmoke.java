@@ -211,7 +211,7 @@ public final class ClientSmoke implements FabricClientGameTest {
             KillEffect.settings.replay.enabled = false;
             KillEffect.REPLAY.configure(KillEffect.settings.replay);
         });
-        KillEffect.LOGGER.info("Client smoke passed: Mod Menu, four visual previews, mace damage and kill, aim, and GPU capture to MP4.");
+        KillEffect.LOGGER.info("Client smoke passed: Mod Menu, eight previews, confirmed damage and kill, local aim, review clips and replay export.");
     }
 
     private static void recordClips(ClientGameTestContext ctx,TestSingleplayerContext world,
@@ -236,7 +236,7 @@ public final class ClientSmoke implements FabricClientGameTest {
             int takes=dent?4:1;
             var file=dir.resolve(shot+"-"+fps+".mp4");
             var encoder=new ProcessBuilder("ffmpeg","-v","error","-y","-f","image2pipe","-framerate",Integer.toString(fps),
-                "-c:v","png","-i","pipe:0","-vf","scale=trunc(iw/2)*2:trunc(ih/2)*2","-c:v","libx264","-preset","veryfast",
+                "-c:v","png","-i","pipe:0","-vf","scale=trunc(iw/2)*2:trunc(ih/2)*2","-c:v","libx264","-preset","veryfast","-threads","2",
                 "-pix_fmt","yuv420p","-crf","18","-movflags","+faststart",file.toString()).redirectError(ProcessBuilder.Redirect.INHERIT).start();
             try(var pipe=new java.io.BufferedOutputStream(encoder.getOutputStream())) {
                 for(int take=0;take<takes;take++) {
@@ -263,8 +263,8 @@ public final class ClientSmoke implements FabricClientGameTest {
                         }
                     });
                     server.runCommand("gamemode spectator @a");
-                    String camera=flight?"0.5 160.7 -3.2 0 -7":rotated?"0.5 164.5 6.95 0 88":
-                        dent?"1.45 161.1 4.65 22 22":shards?"4.8 160.8 2.4 42 13":"3.85 160 7 90 14";
+                    String camera=flight?"0.5 160.3 -.85 0 -9":rotated?"0.5 164.5 6.95 0 88":
+                        dent?"1.18 160.6 5.26 21 21":shards?"3.8 160.7 3.65 43 14":"3.85 160 7 90 14";
                     server.runCommand("tp @a "+camera);
                     ctx.waitTicks(5);
                     long start=clock.get();
@@ -273,7 +273,7 @@ public final class ClientSmoke implements FabricClientGameTest {
                         ctx.waitTicks(1);
                         Path sample=ctx.takeScreenshot("cinema-sample");
                         Files.copy(sample,pipe);
-                        if(i==Math.round(frames*(flight?.43:dent?.22:shards?.30:.23))
+                        if((flight && i==Math.round(frames*.85)) || i==Math.round(frames*(flight?.43:dent?.22:shards?.30:.23))
                             || i==Math.round(frames*(flight?.71:dent?.55:shards?.62:.10))) {
                             Files.copy(sample,reviewDirectory().resolve(shot+"-"+take+"-"+i+".png"),
                                 java.nio.file.StandardCopyOption.REPLACE_EXISTING);

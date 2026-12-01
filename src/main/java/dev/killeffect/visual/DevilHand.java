@@ -25,7 +25,8 @@ final class DevilHand {
         double grip = phase(p,.16,.255,style.smoothing);
         double fall = 2.75 * Math.pow(phase(p,.675,.858,style.smoothing),1.33);
         double time = t * style.speed;
-        fissure(scene,pose,style,seed,opening,time);
+        double clearance=1-.46*phase(p,.18,.27,style.smoothing)+.34*phase(p,.64,.73,style.smoothing);
+        fissure(scene,pose,style,seed,opening,clearance,time);
         if (copy != null && p >= .065 && p < .87) {
             new Marionette(scene,pose,copy,style.opacity).grapple(p,time,fall);
         }
@@ -71,22 +72,31 @@ final class DevilHand {
         pose.popPose();
     }
 
-    private static void fissure(EffectRender scene,PoseStack pose,Visual style,long seed,double open,double t) {
+    private static void fissure(EffectRender scene,PoseStack pose,Visual style,long seed,double open,double clearance,double t) {
         if(open < .002) return;
         var dark=scene.mesh(pose,ALPHA);
         var light=scene.mesh(pose,LIGHT);
         var rim=scene.mesh(pose,style.opacity>=.995?SOLID:ALPHA);
         for(int i=0;i<28;i++) {
-            double x=(i/14.0-1)*1.56, nx=((i+1)/14.0-1)*1.56;
-            double z=THROAT_Z+.048*Math.sin(x*6), nz=THROAT_Z+.048*Math.sin(nx*6);
-            double w=open*bankWidth(x,noise(seed,i));
-            double nw=open*bankWidth(nx,noise(seed,i+1));
+            double x=(i/14.0-1)*2.22, nx=((i+1)/14.0-1)*2.22;
+            double z=riftAxis(x), nz=riftAxis(nx);
+            double w=open*clearance*bankWidth(x,noise(seed,i));
+            double nw=open*clearance*bankWidth(nx,noise(seed,i+1));
             int red=rgb(style.color,style.brightness,open*style.opacity*(.60+.12*Math.sin(t*8+x)));
             for(int sign : new int[]{-1,1}) {
                 Vec3 a=new Vec3(x,.021,z), b=new Vec3(nx,.021,nz);
                 Vec3 c=b.add(0,0,sign*nw), d=a.add(0,0,sign*w);
                 dark.quad(a,b,c,d,rgb(0x170814,.7,open*style.opacity));
                 light.vertex(a,red);light.vertex(b,red);light.vertex(c,0);light.vertex(d,0);
+                Vec3 innerC=b.add(0,.001,sign*nw*.71), innerD=a.add(0,.001,sign*w*.71);
+                int rock=rgb(blend(0x301922,0x714451,noise(seed,91+i)),style.brightness*.72,style.opacity*open);
+                dark.quad(c,d,innerD,innerC,rock);
+                if((i%5==1 && sign==1)||(i%5==3 && sign==-1)) {
+                    Vec3 spur=c.add(.21,.006,sign*(.19+.23*noise(seed,i))*open);
+                    Vec3 end=spur.add(.31,.002,sign*.15*open);
+                    dark.quad(c.add(-.09,.004,0),spur,end,c.add(.07,.004,0),rock);
+                    rod(light,spur,end,.011*open,.001,4,red);
+                }
                 Vec3 outerC=c.add(0,.034*open,sign*.044*open);
                 Vec3 outerD=d.add(0,.034*open,sign*.044*open);
                 rim.quad(c,d,outerD,outerC,rgb(0x482536,style.brightness,style.opacity*open));
@@ -95,9 +105,13 @@ final class DevilHand {
         }
     }
 
+    private static double riftAxis(double x) {
+        return THROAT_Z + .039*Math.sin(x*7) + phase(Math.abs(x),.89,2.2,1)*.20*Math.sin(x*5);
+    }
+
     private static double bankWidth(double x,double noise) {
-        double taper=1-phase(Math.abs(x),.93,1.56,1);
-        return (1.01+.12*noise)*taper;
+        double taper=1-phase(Math.abs(x),.61,2.22,.7);
+        return (1.01+.14*noise)*taper*taper;
     }
 
     private static void vein(EffectRender.Mesh mesh,double floor,Vec3 a,Vec3 b,double r0,double r1,int sides,int color) {

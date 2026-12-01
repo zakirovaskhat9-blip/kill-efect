@@ -116,7 +116,8 @@ final class Shatter {
     private final class Piece {
         final List<Solid> solids;
         final Vec3 center,axis;
-        final double onset,half;
+        final double onset;
+        final Vec3[] offsets;
         Vec3 previous,pos,velocity;
         double angle,lastAngle,spin;
         int steps;
@@ -126,7 +127,9 @@ final class Shatter {
             this.solids=solids;
             var box=bounds(solids);
             center=box.getCenter();
-            half=Math.clamp(Math.min(box.getXsize(),Math.min(box.getYsize(),box.getZsize()))*.45,.035,.23)*size;
+            var vertices=new HashSet<Vec3>();
+            for(var solid:solids) for(var face:solid.faces) for(var vertex:face.points) vertices.add(vertex.pos.subtract(center).scale(size));
+            offsets=vertices.toArray(Vec3[]::new);
             pos=previous=anchor.add(center.scale(size));
             Vec3 away=center.subtract(hit);
             onset=.16+Math.min(.24,away.length()*.13);
@@ -138,14 +141,31 @@ final class Shatter {
             spin=force*random.nextDouble(2,4);
         }
 
+        // Use the rotated polyhedron's support, including long tips resting on stair treads.
+        AABB rotatedBounds(double theta) {
+            double co=Math.cos(theta),si=Math.sin(theta);
+            double x=Double.POSITIVE_INFINITY,y=x,z=x,X=-x,Y=-x,Z=-x;
+            for(var v:offsets) {
+                double d=axis.dot(v)*(1-co);
+                double px=v.x*co+(axis.y*v.z-axis.z*v.y)*si+axis.x*d;
+                double py=v.y*co+(axis.z*v.x-axis.x*v.z)*si+axis.y*d;
+                double pz=v.z*co+(axis.x*v.y-axis.y*v.x)*si+axis.z*d;
+                x=Math.min(x,px);X=Math.max(X,px);y=Math.min(y,py);Y=Math.max(Y,py);z=Math.min(z,pz);Z=Math.max(Z,pz);
+            }
+            return new AABB(x,y,z,X,Y,Z).move(pos);
+        }
+
         void advance() {
             previous=pos; lastAngle=angle;
             if(sleeping) return;
             velocity=velocity.add(0,-12*size*STEP,0);
             Vec3 want=velocity.scale(STEP);
-            var box=new AABB(pos.x-half,pos.y-half,pos.z-half,pos.x+half,pos.y+half,pos.z+half);
+            AABB current=rotatedBounds(angle), proposed=rotatedBounds(angle+spin*STEP);
+            double footShift=proposed.minY-current.minY;
+            var box=proposed.move(0,-footShift,0);
+            want=want.add(0,footShift,0);
             Vec3 move=Entity.collideBoundingBox(null,want,box,world,List.of());
-            pos=pos.add(move);
+            pos=pos.add(move).add(0,-footShift,0);
             boolean grounded=want.y<0 && Math.abs(want.y-move.y)>1e-7;
             double vx=Math.abs(move.x-want.x)>1e-7?-.25*velocity.x:velocity.x;
             double vz=Math.abs(move.z-want.z)>1e-7?-.25*velocity.z:velocity.z;
@@ -177,7 +197,8 @@ final class Shatter {
                 (float)piece.axis.x,(float)piece.axis.y,(float)piece.axis.z));
             pose.translate(-piece.center.x,-piece.center.y,-piece.center.z);
             var skin=scene.buffers.getBuffer(skinType);
-            var core=scene.mesh(pose,EffectRender.Layer.ALPHA);
+            var seams=scene.mesh(pose,EffectRender.Layer.ALPHA);
+            var core=scene.mesh(pose,EffectRender.Layer.FRACTURE);
             for(var solid:piece.solids) for(var face:solid.faces) {
                 var a=face.points.getFirst();
                 Vec3 normal=face.points.get(1).pos.subtract(a.pos).cross(face.points.getLast().pos.subtract(a.pos)).normalize();
@@ -185,7 +206,10 @@ final class Shatter {
                 int outside=EffectRender.rgb(0xFFFFFF,style.brightness,alpha);
                 for(int i=1;i+1<face.points.size();i++) {
                     var b=face.points.get(i);var c=face.points.get(i+1);
-                    if(face.interior) core.quad(a.pos,b.pos,c.pos,c.pos,inside);
+                    if(face.interior) {
+                        cutVertex(core,a.pos,piece.center,normal,inside);cutVertex(core,b.pos,piece.center,normal,inside);
+                        cutVertex(core,c.pos,piece.center,normal,inside);cutVertex(core,c.pos,piece.center,normal,inside);
+                    }
                     else {
                         vertex(skin,pose,a,normal,outside);vertex(skin,pose,b,normal,outside);
                         vertex(skin,pose,c,normal,outside);vertex(skin,pose,c,normal,outside);
@@ -193,12 +217,18 @@ final class Shatter {
                 }
                 if(face.interior && time>.012 && time<piece.onset+.06) {
                     int edges=(int)Math.ceil(face.points.size()*phase(time,0,piece.onset,.5));
-                    for(int i=0;i<edges;i++) Geometry.rod(core,face.points.get(i).pos,face.points.get((i+1)%face.points.size()).pos,
+                    for(int i=0;i<edges;i++) Geometry.rod(seams,face.points.get(i).pos,face.points.get((i+1)%face.points.size()).pos,
                         .005,.003,3,EffectRender.rgb(style.highlight,style.brightness,alpha*.8));
                 }
             }
             pose.popPose();
         }
+    }
+
+    private static void cutVertex(EffectRender.Mesh mesh,Vec3 p,Vec3 center,Vec3 normal,int color) {
+        double x=p.x-center.x,y=p.y-center.y,z=p.z-center.z;
+        boolean horizontal=Math.abs(normal.y)>.64;
+        mesh.tex(p,(float)(.5+(horizontal?x:(Math.abs(normal.x)>.65?z:x))*.88),(float)(.5+(horizontal?z:y)*.88),color);
     }
 
     private static void vertex(com.mojang.blaze3d.vertex.VertexConsumer mesh,PoseStack pose,Vertex v,Vec3 n,int color) {

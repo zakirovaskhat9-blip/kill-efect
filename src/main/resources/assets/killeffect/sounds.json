@@ -1,0 +1,10 @@
+{
+  "drone_motor": {
+    "sounds": [
+      {
+        "name": "killeffect:motor",
+        "volume": 0.8
+      }
+    ]
+  }
+}

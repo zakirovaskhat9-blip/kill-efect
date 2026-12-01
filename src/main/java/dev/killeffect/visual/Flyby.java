@@ -25,7 +25,7 @@ final class Flyby {
             case MISSILE -> new Vec3(-9*remaining,remaining*(4.4+5.4*u),2.6*remaining);
             case DRONE -> new Vec3(-8.2*remaining,remaining*(1.15+1.6*Math.sin(Math.PI*u)),
                 remaining*(1.5+1.3*Math.sin(Math.PI*u)));
-            case ATOMIC -> new Vec3(8.5*(p-CONTACT),4.12*(1-Math.pow((p-RELEASE)/(CONTACT-RELEASE),2)),0);
+            case ATOMIC -> new Vec3(8.5*(p-CONTACT),3.926*(1-Math.pow((p-RELEASE)/(CONTACT-RELEASE),2)),0);
             default -> ORIGIN;
         };
     }
@@ -40,6 +40,8 @@ final class Flyby {
             pose.pushPose();
             pose.translate(at.x,at.y+.07,at.z);
             pose.mulPose(new org.joml.Quaternionf().rotationTo(1,0,0,(float)dir.x,(float)dir.y,(float)dir.z));
+            float scale=kind==Effect.DRONE?1.64f:kind==Effect.ATOMIC?1.38f:1.55f;
+            pose.scale(scale,scale,scale);
             var paint=paint(scene,pose,style,style.opacity);
             switch(kind) {
                 case MISSILE -> missile(paint,p);
@@ -116,9 +118,10 @@ final class Flyby {
     private static void plane(EffectRender scene,PoseStack pose,Visual style,double p) {
         double x=8.5*(p-CONTACT);
         if(p<RELEASE) x-=4*Math.pow(1-p/RELEASE,2);
-        else x+=26*Math.pow((p-RELEASE)/(1-RELEASE),2);
+        else x+=20*Math.pow((p-RELEASE)/(1-RELEASE),2);
         double y=4.70+Math.max(0,p-.57)*4.0;
         pose.pushPose();pose.translate(x,y,.00);
+        pose.scale(1.38f,1.38f,1.38f);
         var m=paint(scene,pose,style,style.opacity*(1-phase(p,.94,1,1)));
         barrel(m,-1.7,-.85,.06,.24,m.dark);
         // Two lower side rails leave an actual opening above the load.
@@ -177,12 +180,14 @@ final class Flyby {
         for(int i=0;i<(cloud?45:13);i++) {
             double h=noise(seed,100+i), a=i*2.39996;
             boolean cap=cloud&&i>=16;
-            double radius=cap?Math.sqrt(h)*size*(.35+.83*age):(.08+h*.29)*size;
-            double height=cap?size*(.65+age*1.68)+(1-h)*.56:(.18+h*age*(cloud?5.4:2.6));
+            double build=phase(age,.055,.65,.82);
+            double radius=cap?Math.sqrt(h)*size*(.25+.81*build):(.10+h*.25)*size;
+            double top=size*(.24+1.91*build);
+            double height=cap?top+(1-h)*.52*build:(.12+h*(cloud?top:age*2.6));
             Vec3 pos=polar(a+age*.25,radius*Math.sqrt(age),height).add(directional?age*.75:0,0,0);
-            double puff=(.19+.45*Math.sqrt(age))*(cap?1.6:1);
+            double puff=(.20+.50*Math.sqrt(age))*(cap?1.85:cloud?1.19:1);
             billboard(haze,pos,puff,puff*(cap?.79:1.18),right,up,a+age*.6,
-                rgb(blend(0x514853,s.highlight,(1-age)*(.30+.24*h)),s.brightness,fade*phase(age,0,.16,.7)*.89));
+                rgb(blend(0x514853,s.highlight,(1-age)*(.46+.32*h)),s.brightness,fade*phase(age,0,.16,.7)*.89));
         }
     }
 }
