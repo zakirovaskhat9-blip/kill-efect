@@ -56,6 +56,17 @@ jobs:
           fi
           xvfb-run -a -s '-screen 0 1280x800x24' gradle runClientGameTest --no-daemon
 
+      - name: Encode and verify normal-speed review clips
+        run: |
+          cd build/review/clips
+          for shot in missile drone atomic; do
+            ffmpeg -loglevel error -i "$shot-60.mp4" -vf fps=30 -c:v libx264 -preset fast -crf 18 -movflags +faststart "$shot-30.mp4"
+          done
+          for clip in *.mp4; do
+            fps="${clip%.mp4}"
+            fps="${fps##*-}"
+            test "$(ffprobe -v error -select_streams v:0 -show_entries stream=avg_frame_rate -of csv=p=0 "$clip")" = "$fps/1"
+          done
       - name: Save in-game views
         if: always()
         uses: actions/upload-artifact@v4
@@ -77,6 +88,10 @@ jobs:
         with:
           name: kill-effect
           path: dist
+      - uses: actions/download-artifact@v4
+        with:
+          name: in-game-views
+          path: review
       - name: Publish installable JAR
         env:
           GH_TOKEN: ${{ github.token }}
@@ -90,6 +105,6 @@ jobs:
           version=${jar#dist/kill-effect-}
           version=${version%-*.jar}
           sha256sum "${files[@]}"
-          gh release create "v$version" "${files[@]}" --target "$GITHUB_SHA" \
+          gh release create "v$version" "${files[@]}" review/clips/*.mp4 --target "$GITHUB_SHA" \
             --title "Kill Effect $version" \
             --notes "Minecraft 1.21.11, Fabric, Java 21. Install one JAR (ru or en) with Fabric API. Add Mod Menu to open the settings. Replay Capture uses FFmpeg."

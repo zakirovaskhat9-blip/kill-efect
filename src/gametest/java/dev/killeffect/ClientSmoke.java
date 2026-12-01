@@ -122,6 +122,7 @@ public final class ClientSmoke implements FabricClientGameTest {
             server.runCommand("tp @a 0.5 161 4 0 17");
             context.waitTicks(4);
             saveView(context,"dent-crown");
+            recordClips(context,world,frozen);
             writeReviewSheet();
             frozen.addAndGet(1_100_000_000L);
             context.waitTicks(2);
@@ -211,6 +212,85 @@ public final class ClientSmoke implements FabricClientGameTest {
             KillEffect.REPLAY.configure(KillEffect.settings.replay);
         });
         KillEffect.LOGGER.info("Client smoke passed: Mod Menu, four visual previews, mace damage and kill, aim, and GPU capture to MP4.");
+    }
+
+    private static void recordClips(ClientGameTestContext ctx,TestSingleplayerContext world,
+                                    java.util.concurrent.atomic.AtomicLong clock) throws IOException {
+        var server=world.getServer();
+        server.runCommand("gamerule doDaylightCycle false");
+        server.runCommand("time set 1000");
+        var dir=Files.createDirectories(reviewDirectory().resolve("clips"));
+        for(String shot:List.of("rift-side","rift-overhead","dent-directions","shatter-stairs","missile","drone","atomic")) {
+            boolean rotated=shot.equals("rift-overhead"), dent=shot.startsWith("dent"), shards=shot.startsWith("shatter");
+            var effect=switch(shot) {
+                case "missile" -> EffectSettings.Effect.MISSILE;
+                case "drone" -> EffectSettings.Effect.DRONE;
+                case "atomic" -> EffectSettings.Effect.ATOMIC;
+                case "shatter-stairs" -> EffectSettings.Effect.SHATTER;
+                default -> EffectSettings.Effect.DEVIL_HAND;
+            };
+            boolean flight=effect==EffectSettings.Effect.MISSILE||effect==EffectSettings.Effect.DRONE||effect==EffectSettings.Effect.ATOMIC;
+            int fps=flight?60:30;
+            double seconds=dent?.9:effect.seconds;
+            int frames=(int)Math.round(seconds*fps);
+            int takes=dent?4:1;
+            var file=dir.resolve(shot+"-"+fps+".mp4");
+            var encoder=new ProcessBuilder("ffmpeg","-v","error","-y","-f","image2pipe","-framerate",Integer.toString(fps),
+                "-c:v","png","-i","pipe:0","-vf","scale=trunc(iw/2)*2:trunc(ih/2)*2","-c:v","libx264","-preset","veryfast",
+                "-pix_fmt","yuv420p","-crf","18","-movflags","+faststart",file.toString()).redirectError(ProcessBuilder.Redirect.INHERIT).start();
+            try(var pipe=new java.io.BufferedOutputStream(encoder.getOutputStream())) {
+                for(int take=0;take<takes;take++) {
+                    server.runCommand("gamemode creative @a");
+                    server.runCommand(rotated?"tp @a 7 160 7 90 0":"tp @a 0.5 160 0.5 0 0");
+                    if(shards) {
+                        server.runCommand("fill -1 160 6 1 160 7 minecraft:stone_brick_stairs[facing=south]");
+                        server.runCommand("fill -1 160 8 1 160 9 minecraft:stone_bricks");
+                    }
+                    ctx.waitTicks(4);
+                    final int side=new int[]{0,1,2,5}[take];
+                    ctx.runOnClient(mc->{
+                        mc.player.yBodyRot=rotated?90:0;
+                        if(dent) {
+                            KillEffect.settings.mace.dentDelayMs=0;
+                            KillEffect.settings.mace.previewSide=side;
+                            KillEffect.EFFECTS.previewDent(mc,null);
+                        } else {
+                            var v=KillEffect.settings.effects.get(effect);
+                            v.seconds=effect.seconds;
+                            v.size=rotated?1.55:1;
+                            v.delayMs=0;
+                            KillEffect.EFFECTS.previewKill(mc,null,effect);
+                        }
+                    });
+                    server.runCommand("gamemode spectator @a");
+                    String camera=flight?"0.5 160.7 -3.2 0 -7":rotated?"0.5 164.5 6.95 0 88":
+                        dent?"1.45 161.1 4.65 22 22":shards?"4.8 160.8 2.4 42 13":"3.85 160 7 90 14";
+                    server.runCommand("tp @a "+camera);
+                    ctx.waitTicks(5);
+                    long start=clock.get();
+                    for(int i=0;i<frames;i++) {
+                        clock.set(start+Math.round(i*1e9/fps));
+                        ctx.waitTicks(1);
+                        Path sample=ctx.takeScreenshot("cinema-sample");
+                        Files.copy(sample,pipe);
+                        if(i==Math.round(frames*(flight?.43:dent?.22:shards?.30:.23))
+                            || i==Math.round(frames*(flight?.71:dent?.55:shards?.62:.10))) {
+                            Files.copy(sample,reviewDirectory().resolve(shot+"-"+take+"-"+i+".png"),
+                                java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                        }
+                        Files.deleteIfExists(sample);
+                    }
+                    clock.set(start+Math.round((seconds+.35)*1e9));
+                    ctx.waitTicks(2);
+                }
+            } finally {
+                try { if(encoder.waitFor()!=0) throw new IOException("FFmpeg failed for "+shot); }
+                catch(InterruptedException e) {Thread.currentThread().interrupt();throw new IOException(e);}
+            }
+            if(shards) server.runCommand("fill -1 160 6 1 160 9 air");
+        }
+        server.runCommand("gamemode survival @a");
+        server.runCommand("time set midnight");
     }
 
     private static Path reviewDirectory() throws IOException {
