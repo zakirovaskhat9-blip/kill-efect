@@ -34,7 +34,7 @@ record PlayerCopy(PlayerSkin skin, int layers, float yaw) {
         private PlayerModel wide;
         private PlayerModel slim;
 
-        void drawDent(EffectRender scene, PoseStack pose, PlayerCopy copy, float amount) {
+        void drawDent(EffectRender scene, PoseStack pose, PlayerCopy copy, float amount, net.minecraft.world.phys.Vec3 point) {
             EntityModelSet models = Minecraft.getInstance().getEntityModels();
             if (models != currentModels) {
                 currentModels = models;
@@ -50,6 +50,7 @@ record PlayerCopy(PlayerSkin skin, int layers, float yaw) {
             poseState.showLeftPants = copy.shows(PlayerModelPart.LEFT_PANTS_LEG);
             poseState.showRightPants = copy.shows(PlayerModelPart.RIGHT_PANTS_LEG);
             ((CrownDent.Amount)(Object)poseState).killeffect$setAmount(amount);
+            ((CrownDent.Amount)(Object)poseState).killeffect$point(point);
             model.setupAnim(poseState);
             pose.pushPose();
             pose.mulPose(Axis.YP.rotationDegrees(-copy.yaw));

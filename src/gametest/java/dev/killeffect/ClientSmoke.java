@@ -74,6 +74,8 @@ public final class ClientSmoke implements FabricClientGameTest {
                 case DEVIL_HAND -> 42;
                 case UFO -> 43;
                 case HEAVENLY_BEAM -> 22;
+                case SHATTER -> 18;
+                case ATOMIC, MISSILE, DRONE -> 55;
             };
             context.waitTicks(wait);
             Path image = context.takeScreenshot("killeffect-" + effect.name().toLowerCase(java.util.Locale.ROOT));

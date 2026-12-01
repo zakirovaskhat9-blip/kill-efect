@@ -22,7 +22,11 @@ public final class EffectSettings {
         LIGHTNING(1.0, 0x77B9FF, 0xF5FAFF),
         DEVIL_HAND(3.0, 0xE0344B, 0xFF9C86),
         UFO(4.0, 0x5EF4D3, 0xCEFAFF),
-        HEAVENLY_BEAM(2.0, 0x275AFF, 0xD4EEFF);
+        HEAVENLY_BEAM(2.0, 0x275AFF, 0xD4EEFF),
+        SHATTER(2.4, 0x92777D, 0xFFF2D4),
+        MISSILE(2.0, 0x7394B5, 0xFFCA78),
+        DRONE(1.8, 0x949780, 0xF9B567),
+        ATOMIC(3.4, 0x607A90, 0xFFDA8C);
 
         public final double seconds;
         public final int color;
@@ -44,6 +48,7 @@ public final class EffectSettings {
         public boolean inRandom = true;
         public int color;
         public int highlight;
+        public double flash = .70;
         public double brightness = 1;
         public double opacity = 1;
         public double size = 1;
@@ -66,6 +71,7 @@ public final class EffectSettings {
             v.inRandom = inRandom;
             v.color = color;
             v.highlight = highlight;
+            v.flash = flash;
             v.brightness = brightness;
             v.opacity = opacity;
             v.size = size;
@@ -79,6 +85,7 @@ public final class EffectSettings {
         private void normalize(Effect effect) {
             color &= 0xFFFFFF;
             highlight &= 0xFFFFFF;
+            flash = limit(flash,0,1,.70);
             brightness = limit(brightness, 0, 2, 1);
             opacity = limit(opacity, 0, 1, 1);
             size = limit(size, .5, 2.5, 1);
@@ -96,6 +103,7 @@ public final class EffectSettings {
         public boolean enabled = true;
         public double radius = 20;
         public boolean headDent = true;
+        public int previewSide;
         public int dentDelayMs;
         public double width = 1.6;
         public double height = 1.0 / 16;
@@ -114,6 +122,7 @@ public final class EffectSettings {
         private void normalize() {
             radius = limit(radius, 2, 40, 20);
             width = limit(width, .125, 4, 1.6);
+            previewSide = Math.clamp(previewSide,0,5);
             dentDelayMs = Math.clamp(dentDelayMs, 0, 60000);
             height = limit(height, .015625, .25, .0625);
             speed = limit(speed, 6, 60, 24);
@@ -278,6 +287,7 @@ public final class EffectSettings {
         if (json.has("beamSeconds")) beam.seconds = json.get("beamSeconds").getAsDouble();
         String[] names = {"lightning", "devilHand", "ufo", "beam"};
         for (Effect effect : Effect.values()) {
+            if (effect.ordinal() >= names.length) break;
             effects.get(effect).smoothing = legacySmoothing(json, names[effect.ordinal()] + "Smoothing");
         }
         if (json.has("maceEnabled")) mace.enabled = json.get("maceEnabled").getAsBoolean();

@@ -152,6 +152,7 @@ public final class SettingsScreen extends Screen {
         }), toggle("random", () -> settings.randomKillEffect, value -> settings.randomKillEffect = value)));
         rows.add(pair(toggle("in_random", () -> v.inRandom, value -> v.inRandom = value),
             slider("smoothing", v.smoothing, 0, 1, .01, "%", value -> v.smoothing = value)));
+        if (editing == Effect.ATOMIC) rows.add(slider("flash",v.flash,0,1,.01,"%",value -> v.flash=value));
         rows.add(delay(v.delayMs, n -> v.delayMs = n));
         rows.add(pair(color("color", v.color, c -> v.color = c), color("highlight", v.highlight, c -> v.highlight = c)));
         rows.add(pair(slider("brightness", v.brightness, 0, 2, .01, "%", value -> v.brightness = value),
@@ -171,6 +172,10 @@ public final class SettingsScreen extends Screen {
         rows.add(delay(m.delayMs, n -> m.delayMs = n));
         rows.add(pair(toggle("dent", () -> m.headDent, value -> m.headDent = value),
             action(tr("dent.preview"), () -> KillEffect.EFFECTS.previewDent(minecraft, this))));
+        rows.add(action(tr("dent.direction",tr("dent.side."+m.previewSide)), () -> {
+            m.previewSide=(m.previewSide+1)%6;
+            layout();
+        }));
         rows.add(delay("dent.delay", m.dentDelayMs, n -> m.dentDelayMs = n));
         rows.add(pair(slider("radius", m.radius, 2, 40, .25, "blocks", value -> m.radius = value),
             slider("width", m.width, .125, 4, .03125, "blocks", value -> m.width = value)));

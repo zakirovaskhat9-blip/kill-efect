@@ -27,7 +27,7 @@ public final class WorldEffects {
     private static final double CULL_DISTANCE_SQUARED = 128 * 128;
 
     private record Kill(EffectSettings.Effect kind, EffectSettings.Visual style, Vec3 center, long start,
-                        long seed, PlayerCopy copy, UUID corpse, boolean preview) {
+                        long seed, PlayerCopy copy, UUID corpse, boolean preview, Shatter shards, float heading) {
         double progress(long now) { return (now - start) / (1e9 * style.seconds); }
     }
 
@@ -38,16 +38,30 @@ public final class WorldEffects {
 
     private record Preview(Screen settings, long end) {}
 
-    private record Dent(UUID victim, long start, PlayerCopy copy, Vec3 position) {
+    private record Dent(UUID victim, long start, PlayerCopy copy, Vec3 position, Vec3 point) {
         double progress(long now) { return (now-start)/900_000_000.0; }
     }
 
     private final List<Dent> dents = new ArrayList<>();
 
-    public void dent(Minecraft mc, LivingEntity entity) {
+    public void dent(Minecraft mc, LivingEntity entity,Vec3 point) {
         checkWorld(mc);
         if (dents.size() == MAX_EFFECTS) dents.removeFirst();
-        dents.add(new Dent(entity.getUUID(), clock.getAsLong() + KillEffect.settings.mace.dentDelayMs*1_000_000L, null, null));
+        dents.add(new Dent(entity.getUUID(), clock.getAsLong() + KillEffect.settings.mace.dentDelayMs*1_000_000L, null, null,point));
+    }
+
+    public void applyDent(LivingEntity entity,CrownDent.Amount out) {
+        out.killeffect$setAmount(0);
+        if (level != entity.level()) return;
+        long now=clock.getAsLong();
+        for(int i=dents.size()-1;i>=0;i--) {
+            Dent d=dents.get(i);
+            if(entity.getUUID().equals(d.victim) && d.start<=now) {
+                out.killeffect$setAmount((float)CrownDent.amount(d.progress(now)));
+                out.killeffect$point(d.point);
+                return;
+            }
+        }
     }
 
     public float dentAmount(LivingEntity entity) {
@@ -64,11 +78,12 @@ public final class WorldEffects {
         if (!beginPreview(mc)) return;
         long start = clock.getAsLong()+KillEffect.settings.mace.dentDelayMs*1_000_000L;
         if (dents.size()==MAX_EFFECTS) dents.removeFirst();
-        dents.add(new Dent(null,start,PlayerCopy.snapshot(mc.player),previewPoint(mc)));
+        dents.add(new Dent(null,start,PlayerCopy.snapshot(mc.player),previewPoint(mc),CrownDent.preview(KillEffect.settings.mace.previewSide)));
         showPreview(mc,screen,start,.9);
     }
 
     private final List<Kill> kills = new ArrayList<>();
+    private final java.util.Set<Kill> sounded = new java.util.HashSet<>();
     private final List<Wave> waves = new ArrayList<>();
     private final PlayerCopy.Renderer bodies = new PlayerCopy.Renderer();
     private EffectRender renderer;
@@ -79,25 +94,29 @@ public final class WorldEffects {
         if (level == mc.level) return;
         level = mc.level;
         kills.clear();
+        sounded.clear();
         waves.clear();
         dents.clear();
         preview = null;
     }
 
-    public void kill(Minecraft mc, LivingEntity victim, EffectSettings.Effect kind) {
+    public void kill(Minecraft mc, LivingEntity victim, EffectSettings.Effect kind, Vec3 impact) {
         checkWorld(mc);
         EffectSettings.Visual style = KillEffect.settings.effects.get(kind).copy();
         boolean copyBody = style.opacity > .05 && (kind == EffectSettings.Effect.DEVIL_HAND || kind == EffectSettings.Effect.UFO);
         PlayerCopy copy = copyBody && victim instanceof AbstractClientPlayer p ? PlayerCopy.snapshot(p) : null;
         Vec3 center = victim.position();
-        if (kind != EffectSettings.Effect.LIGHTNING) {
+        if (kind != EffectSettings.Effect.LIGHTNING && kind != EffectSettings.Effect.SHATTER) {
             Vec3 top = center.add(0,.13,0);
             var hit = mc.level.clip(new ClipContext(top,top.add(0,-12,0),ClipContext.Block.COLLIDER,
                 ClipContext.Fluid.NONE,mc.player));
             if (hit.getType() == HitResult.Type.BLOCK) center = hit.getLocation();
         }
-        addKill(new Kill(kind, style, center, clock.getAsLong() + style.delayMs * 1_000_000L, ThreadLocalRandom.current().nextLong(),
-            copy, copy == null ? null : victim.getUUID(), false));
+        long seed=ThreadLocalRandom.current().nextLong();
+        Shatter shards = kind==EffectSettings.Effect.SHATTER ? fracture(mc,victim,center,style,seed,impact,false) : null;
+        if(kind==EffectSettings.Effect.SHATTER && shards==null) return;
+        addKill(new Kill(kind,style,center,clock.getAsLong()+style.delayMs*1_000_000L,seed,copy,
+            copy!=null || shards!=null ? victim.getUUID() : null,false,shards,heading(mc)));
     }
 
     public void mace(Minecraft mc, Vec3 point) {
@@ -106,12 +125,12 @@ public final class WorldEffects {
     }
 
     public boolean hideCorpse(Entity entity) {
-        if (level != entity.level() || !(entity instanceof AbstractClientPlayer player) || !player.isDeadOrDying()) return false;
+        if (level != entity.level() || !(entity instanceof LivingEntity living) || !living.isDeadOrDying()) return false;
         long now = clock.getAsLong();
         for (Kill kill : kills) {
             if (kill.corpse == null || !kill.corpse.equals(entity.getUUID())) continue;
             double p = kill.progress(now);
-            double start = kill.kind == EffectSettings.Effect.DEVIL_HAND ? .065 : .10;
+            double start = kill.shards!=null ? 0 : kill.kind == EffectSettings.Effect.DEVIL_HAND ? .065 : .10;
             if (p >= start && p < 1) return true;
         }
         return false;
@@ -123,8 +142,9 @@ public final class WorldEffects {
         EffectSettings.Visual style = KillEffect.settings.effects.get(kind).copy();
         now += style.delayMs * 1_000_000L;
         Vec3 point = previewPoint(mc);
-        addKill(new Kill(kind, style, point, now, ThreadLocalRandom.current().nextLong(),
-            PlayerCopy.snapshot(mc.player), null, true));
+        long seed=ThreadLocalRandom.current().nextLong();
+        Shatter shards=kind==EffectSettings.Effect.SHATTER ? fracture(mc,mc.player,point,style,seed,new Vec3(-.25,1.35,-.2),true) : null;
+        addKill(new Kill(kind,style,point,now,seed,PlayerCopy.snapshot(mc.player),null,true,shards,heading(mc)));
         showPreview(mc, screen, now, style.seconds);
     }
 
@@ -170,6 +190,19 @@ public final class WorldEffects {
         return hit.getType() == HitResult.Type.MISS ? top.add(0, -.2, 0) : hit.getLocation();
     }
 
+    private static float heading(Minecraft mc) {
+        return mc.player==null ? 0 : (float)Math.toRadians(-mc.player.getYRot());
+    }
+
+    private Shatter fracture(Minecraft mc,LivingEntity entity,Vec3 center,EffectSettings.Visual style,long seed,Vec3 hit,boolean preview) {
+        var body=PosedBody.capture(mc,entity,preview);
+        if(body==null || body.boxes().isEmpty()) return null;
+        int inUse=0;
+        for(var kill:kills) if(kill.shards!=null) inUse+=kill.shards.count();
+        if(inUse>=120) return null;
+        return new Shatter(body,level,center,style.size,seed,hit,Math.min(30,120-inUse));
+    }
+
     private void addKill(Kill kill) {
         if (kills.size() == MAX_EFFECTS) kills.removeFirst();
         kills.add(kill);
@@ -186,6 +219,12 @@ public final class WorldEffects {
         checkWorld(mc);
         long now = clock.getAsLong();
         kills.removeIf(kill -> kill.progress(now) >= 1);
+        sounded.retainAll(kills);
+        for(var kill:kills) if(kill.kind==EffectSettings.Effect.DRONE && kill.progress(now)>=0
+            && Flyby.clock(kill.progress(now),kill.style)<Flyby.CONTACT && sounded.add(kill)) {
+            mc.getSoundManager().play(new FlybySound(kill.center,kill.heading,kill.style,
+                () -> level==mc.level && kills.contains(kill) ? kill.progress(clock.getAsLong()) : 1));
+        }
         waves.removeIf(wave -> wave.progress(now) >= 1);
         dents.removeIf(d -> d.progress(now)>=1);
         if (preview == null) return;
@@ -223,6 +262,11 @@ public final class WorldEffects {
                 pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees((kill.preview ? 180 : 0) - kill.copy.yaw()));
             }
             switch (kill.kind) {
+                case SHATTER -> { if(kill.shards!=null) kill.shards.draw(renderer,pose,kill.style,p); }
+                case MISSILE,DRONE,ATOMIC -> {
+                    pose.mulPose(com.mojang.math.Axis.YP.rotation(kill.heading));
+                    Flyby.draw(renderer,pose,kill.kind,kill.style,kill.seed,p,right.yRot(-kill.heading),up.yRot(-kill.heading));
+                }
                 case LIGHTNING -> LightEffects.lightning(renderer, pose, kill.style, kill.seed, p, t, dist);
                 case HEAVENLY_BEAM -> LightEffects.heavenly(renderer, pose, kill.style, p);
                 case DEVIL_HAND -> DevilHand.draw(renderer, pose, kill.style, kill.seed, p, t, bodies, kill.copy, right, up);
@@ -243,7 +287,7 @@ public final class WorldEffects {
             if (d.copy == null || now<d.start || d.progress(now)>=1) continue;
             pose.pushPose();
             pose.translate(d.position.x-camera.pos.x,d.position.y-camera.pos.y,d.position.z-camera.pos.z);
-            bodies.drawDent(renderer,pose,d.copy,(float)CrownDent.amount(d.progress(now)));
+            bodies.drawDent(renderer,pose,d.copy,(float)CrownDent.amount(d.progress(now)),d.point);
             pose.popPose();
         }
         renderer.draw();

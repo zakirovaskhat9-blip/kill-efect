@@ -94,5 +94,17 @@
   "killeffect.delay.tip": "От 0 до 60 с. Примеры: 150 мс, 1,5 с.",
   "killeffect.dent": "Вмятина",
   "killeffect.dent.preview": "Просмотр вмятины",
-  "killeffect.done": "Готово"
+  "killeffect.done": "Готово",
+  "killeffect.effect.shatter": "Распад на осколки",
+  "killeffect.effect.missile": "Баллистическая ракета",
+  "killeffect.effect.drone": "Шахед",
+  "killeffect.effect.atomic": "Атомная бомба",
+  "killeffect.flash": "Яркость вспышки",
+  "killeffect.dent.direction": "Удар в предпросмотре · %s",
+  "killeffect.dent.side.0": "сверху",
+  "killeffect.dent.side.1": "слева",
+  "killeffect.dent.side.2": "справа",
+  "killeffect.dent.side.3": "спереди",
+  "killeffect.dent.side.4": "сзади",
+  "killeffect.dent.side.5": "по диагонали"
 }

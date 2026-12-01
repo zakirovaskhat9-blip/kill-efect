@@ -20,8 +20,9 @@ public final class CombatTracker {
     private static final long ATTACK_WINDOW = 650_000_000L;
 
     private record Mark(UUID uuid, long when) {}
-    private record Attack(Mark mark, boolean mace, boolean head) {}
+    private record Attack(Mark mark, boolean mace, net.minecraft.world.phys.Vec3 head, net.minecraft.world.phys.Vec3 point) {}
 
+    private final Map<Integer,net.minecraft.world.phys.Vec3> impact = new HashMap<>();
     private final Map<Integer, Mark> localDamage = new HashMap<>();
     private final Map<Integer, Attack> localAttacks = new HashMap<>();
     private final Map<Integer, Mark> deaths = new HashMap<>();
@@ -31,6 +32,7 @@ public final class CombatTracker {
         if (mc.level == level) return;
         level = mc.level;
         localDamage.clear();
+        impact.clear();
         localAttacks.clear();
         deaths.clear();
         KillEffect.CAMERA.clear();
@@ -41,12 +43,11 @@ public final class CombatTracker {
         if (target instanceof LivingEntity living && living.isAlive() && mc.player != null) {
             boolean mace = mc.player.getMainHandItem().is(Items.MACE);
             var eye = mc.player.getEyePosition();
-            boolean head = mace && target.getBoundingBox().clip(eye,
-                eye.add(mc.player.getViewVector(1).scale(mc.player.entityInteractionRange()+1)))
-                .filter(hit -> hit.y >= Math.max(target.getY()+target.getBbHeight()*.68,
-                    living.getEyeY()-target.getBbHeight()*.12)).isPresent();
+            var head = mace ? dev.killeffect.visual.CrownDent.aimedHead(mc,living,eye,
+                eye.add(mc.player.getViewVector(1).scale(mc.player.entityInteractionRange()+.01))) : null;
             localAttacks.put(target.getId(), new Attack(new Mark(target.getUUID(), System.nanoTime()),
-                mace, head));
+                mace, head, target.getBoundingBox().clip(eye,eye.add(mc.player.getViewVector(1).scale(mc.player.entityInteractionRange()+.01)))
+                    .map(p -> p.subtract(target.position())).orElse(null)));
         }
     }
 
@@ -74,10 +75,15 @@ public final class CombatTracker {
             return;
         }
 
-        if (attack != null && attack.mace && attack.head && matches(attack.mark, victim, now, ATTACK_WINDOW)
+        if (attack != null && attack.mace && attack.head != null && matches(attack.mark, victim, now, ATTACK_WINDOW)
             && (smash || source.is(DamageTypes.PLAYER_ATTACK)) && KillEffect.settings.mace.headDent) {
-            KillEffect.EFFECTS.dent(mc, victim);
+            KillEffect.EFFECTS.dent(mc, victim,attack.head);
         }
+        var from=source.getSourcePosition();
+        var point=attack!=null && matches(attack.mark,victim,now,ATTACK_WINDOW) ? attack.point : null;
+        if(point==null && from!=null) point=victim.getBoundingBox().clip(from,victim.getBoundingBox().getCenter())
+            .map(p -> p.subtract(victim.position())).orElse(null);
+        impact.put(victim.getId(),point==null ? new net.minecraft.world.phys.Vec3(0,victim.getBbHeight()*.6,0) : point);
         localDamage.put(victim.getId(), new Mark(victim.getUUID(), now));
         if (smash) {
             KillEffect.CAMERA.hit(KillEffect.settings.camera);
@@ -101,7 +107,7 @@ public final class CombatTracker {
         if (!matches(hit, victim, now, DAMAGE_WINDOW) || matches(deaths.get(victim.getId()), victim, now, DAMAGE_WINDOW)) return;
         deaths.put(victim.getId(), new Mark(victim.getUUID(), now));
         EffectSettings.Effect choice = KillEffect.settings.selectEffect();
-        if (choice != null) KillEffect.EFFECTS.kill(mc, victim, choice);
+        if (choice != null) KillEffect.EFFECTS.kill(mc, victim, choice,impact.get(victim.getId()));
     }
 
     public void tick(Minecraft mc) {
@@ -119,10 +125,11 @@ public final class CombatTracker {
                 if (!matches(deaths.get(living.getId()), living, now, DAMAGE_WINDOW)) {
                     deaths.put(living.getId(), new Mark(living.getUUID(), now));
                     EffectSettings.Effect choice = KillEffect.settings.selectEffect();
-                    if (choice != null) KillEffect.EFFECTS.kill(mc, living, choice);
+                    if (choice != null) KillEffect.EFFECTS.kill(mc, living, choice,impact.get(living.getId()));
                 }
             }
         }
+        impact.keySet().retainAll(localDamage.keySet());
         localAttacks.values().removeIf(attack -> now - attack.mark.when > ATTACK_WINDOW);
         deaths.values().removeIf(mark -> now - mark.when > DAMAGE_WINDOW);
     }

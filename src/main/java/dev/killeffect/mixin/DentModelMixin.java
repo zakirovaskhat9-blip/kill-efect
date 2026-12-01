@@ -24,7 +24,14 @@ abstract class DentModelMixin {
                 break;
             }
         }
-        if (killeffect$head != null) ((CrownDent.Amount)(Object)killeffect$head).killeffect$setAmount(amount.killeffect$amount());
-        if (killeffect$hat != null) ((CrownDent.Amount)(Object)killeffect$hat).killeffect$setAmount(amount.killeffect$amount());
+        killeffect$transfer(killeffect$head,amount);
+        killeffect$transfer(killeffect$hat,amount);
+    }
+
+    @Unique private void killeffect$transfer(ModelPart part,CrownDent.Amount source) {
+        if(part==null) return;
+        var dest=(CrownDent.Amount)(Object)part;
+        dest.killeffect$setAmount(source.killeffect$amount());
+        dest.killeffect$point(source.killeffect$point());
     }
 }

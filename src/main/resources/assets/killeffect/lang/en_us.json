@@ -94,5 +94,17 @@
   "killeffect.delay.tip": "0 to 60 s. Examples: 150 ms, 1.5 s.",
   "killeffect.dent": "Head dent",
   "killeffect.dent.preview": "Preview dent",
-  "killeffect.done": "Done"
+  "killeffect.done": "Done",
+  "killeffect.effect.shatter": "Shatter",
+  "killeffect.effect.missile": "Ballistic Missile",
+  "killeffect.effect.drone": "Shahed",
+  "killeffect.effect.atomic": "Atomic Bomb",
+  "killeffect.flash": "Flash brightness",
+  "killeffect.dent.direction": "Preview impact · %s",
+  "killeffect.dent.side.0": "top",
+  "killeffect.dent.side.1": "left",
+  "killeffect.dent.side.2": "right",
+  "killeffect.dent.side.3": "front",
+  "killeffect.dent.side.4": "back",
+  "killeffect.dent.side.5": "diagonal"
 }

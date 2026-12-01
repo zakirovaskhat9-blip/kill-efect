@@ -13,6 +13,6 @@ import dev.killeffect.KillEffect;
 abstract class DentExtractionMixin {
     @Inject(method="extractRenderState(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;F)V", at=@At("TAIL"))
     private void killeffect$extract(LivingEntity entity, LivingEntityRenderState state, float partial, CallbackInfo ci) {
-        ((CrownDent.Amount)state).killeffect$setAmount(KillEffect.EFFECTS.dentAmount(entity));
+        KillEffect.EFFECTS.applyDent(entity,(CrownDent.Amount)state);
     }
 }

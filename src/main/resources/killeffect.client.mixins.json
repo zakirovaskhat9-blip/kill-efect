@@ -7,7 +7,7 @@
     "EntityRenderDispatcherMixin",
     "GameRendererMixin",
     "RenderTypeInvoker",
-    "DentStateMixin", "DentExtractionMixin", "DentModelMixin", "DentPartMixin"
+    "RigTransform", "RigParts", "DentStateMixin", "DentExtractionMixin", "DentModelMixin", "DentPartMixin"
   ],
   "injectors": { "defaultRequire": 1 }
 }

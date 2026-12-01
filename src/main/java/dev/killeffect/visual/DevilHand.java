@@ -12,28 +12,32 @@ import static dev.killeffect.visual.EffectRender.rgb;
 import static dev.killeffect.visual.Geometry.*;
 
 final class DevilHand {
+    // Parent space of the throat, palm and wrist. Both banks are built around this axis.
+    private static final double THROAT_Z = -.23;
+    private static final Vec3 ELBOW = new Vec3(-.12,-2.16,-.05);
+    private static final Vec3 WRIST = new Vec3(-.16,-.31,-.03);
     private DevilHand() {}
 
     static void draw(EffectRender scene, PoseStack pose, Visual style, long seed, double p, double t,
                      PlayerCopy.Renderer bodies, PlayerCopy copy, Vec3 right, Vec3 up) {
-        double opening = phase(p,0,.065,style.smoothing)*(1-phase(p,.845,1,style.smoothing));
-        double rise = phase(p,.035,.145,style.smoothing);
-        double grip = phase(p,.11,.225,style.smoothing);
+        double opening = phase(p,0,.073,style.smoothing)*(1-phase(p,.89,1,style.smoothing));
+        double rise = phase(p,.075,.18,style.smoothing);
+        double grip = phase(p,.16,.255,style.smoothing);
         double fall = 2.75 * Math.pow(phase(p,.675,.858,style.smoothing),1.33);
         double time = t * style.speed;
         fissure(scene,pose,style,seed,opening,time);
         if (copy != null && p >= .065 && p < .87) {
             new Marionette(scene,pose,copy,style.opacity).grapple(p,time,fall);
         }
-        if (p < .035 || p > .88) return;
+        if (p < .075 || p > .88) return;
         pose.pushPose();
-        pose.translate(0,.98-1.86*(1-rise)-fall,-.32);
+        pose.translate(0,.98-1.86*(1-rise)-fall,THROAT_Z);
         var mesh = scene.mesh(pose,style.opacity>=.995?HAND:HAND_FADE);
         var light = scene.mesh(pose,LIGHT);
         int plate = blend(0x503641,style.color,.18), horn = blend(0xA38578,style.highlight,.32);
         int hot = rgb(style.color,style.brightness,style.opacity*(.65+.16*Math.sin(time*12)));
-        Vec3 wrist = new Vec3(-.32,-.31,-.12), palm = new Vec3(.03,.08,0);
-        loft(mesh,new Vec3(-.85,-2.1,-.4),wrist,.30,.22,.72,14,plate,style.brightness,style.opacity);
+        Vec3 wrist = WRIST, palm = new Vec3(.03,.08,0);
+        loft(mesh,ELBOW,wrist,.30,.22,.72,14,plate,style.brightness,style.opacity);
         loft(mesh,wrist,palm,.23,.41,.45,14,plate,style.brightness,style.opacity);
         loft(mesh,palm,palm.add(.06,.24,0),.41,.29,.41,14,plate,style.brightness,style.opacity);
         for(int i=0;i<5;i++) {
@@ -49,7 +53,7 @@ final class DevilHand {
             double radius=thumb?.11:.082-(i-1)*.005;
             for(int j=0;j<4;j++) {
                 double f=(j+1)/4.0;
-                Vec3 open=root.add(side*(.62*f),(.42-i*.10)*f+.09*Math.sin(time*7+i)*f,.66*f);
+                Vec3 open=root.add(side*(.62*f),(.71-i*.082)*f+.055*Math.sin(time*7+i)*f,.66*f);
                 Vec3 tip=open.lerp(closed[j],curl);
                 double next=j==3?.002:radius*(j==2?.55:.84);
                 loft(mesh,last,tip,radius,next,.88,9,j>=2?horn:plate,style.brightness,style.opacity);
@@ -69,17 +73,21 @@ final class DevilHand {
         if(open < .002) return;
         var dark=scene.mesh(pose,ALPHA);
         var light=scene.mesh(pose,LIGHT);
+        var rim=scene.mesh(pose,style.opacity>=.995?SOLID:ALPHA);
         for(int i=0;i<28;i++) {
             double x=(i/14.0-1)*1.56, nx=((i+1)/14.0-1)*1.56;
-            double z=.10*Math.sin(x*6)+.047*Math.sin(x*17), nz=.10*Math.sin(nx*6)+.047*Math.sin(nx*17);
-            double w=open*Math.sin(Math.PI*i/28)*(.43+.18*noise(seed,i));
-            double nw=open*Math.sin(Math.PI*(i+1)/28)*(.43+.18*noise(seed,i+1));
+            double z=THROAT_Z+.048*Math.sin(x*6), nz=THROAT_Z+.048*Math.sin(nx*6);
+            double w=open*Math.sin(Math.PI*i/28)*(.95+.12*noise(seed,i));
+            double nw=open*Math.sin(Math.PI*(i+1)/28)*(.95+.12*noise(seed,i+1));
             int red=rgb(style.color,style.brightness,open*style.opacity*(.60+.12*Math.sin(t*8+x)));
             for(int sign : new int[]{-1,1}) {
                 Vec3 a=new Vec3(x,.021,z), b=new Vec3(nx,.021,nz);
                 Vec3 c=b.add(0,0,sign*nw), d=a.add(0,0,sign*w);
                 dark.quad(a,b,c,d,rgb(0x170814,.7,open*style.opacity));
                 light.vertex(a,red);light.vertex(b,red);light.vertex(c,0);light.vertex(d,0);
+                Vec3 outerC=c.add(0,.034*open,sign*.044*open);
+                Vec3 outerD=d.add(0,.034*open,sign*.044*open);
+                rim.quad(c,d,outerD,outerC,rgb(0x482536,style.brightness,style.opacity*open));
                 rod(light,c,d,.014*open,.013*open,4,red);
             }
         }
